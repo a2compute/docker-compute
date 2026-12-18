@@ -9,14 +9,33 @@ jobs:
   verify:
     name: Typecheck, Build, Lint & Test
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
 
     strategy:
       matrix:
         node-version: [20.x, 22.x]
 
     steps:
+      # actions/checkout@v4 initializes SHA-1 repos and fails on SHA-256 GitHub
+      # repositories ("couldn't find remote ref <64-char-sha>"). Initialize git
+      # matching the commit hash length so both SHA-256 and SHA-1 forks work.
       - name: Checkout repository
-        uses: actions/checkout@v4
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${#GITHUB_SHA}" -eq 64 ]; then
+            git init --object-format=sha256
+          else
+            git init
+          fi
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c "http.https://github.com/.extraheader=${AUTH_HEADER}" \
+            fetch --no-tags --depth=1 origin "${GITHUB_SHA}" || \
+          git -c "http.https://github.com/.extraheader=${AUTH_HEADER}" \
+            fetch --no-tags --depth=1 origin "${GITHUB_REF}"
+          git checkout --force FETCH_HEAD
 
       - name: Setup Node.js ${{ matrix.node-version }}
         uses: actions/setup-node@v4
