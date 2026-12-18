@@ -1,0 +1,71 @@
+.mini-vnc-wrapper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.mini-vnc {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.mini-vnc :deep(canvas) {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover;
+  display: block;
+}
+
+.booting-overlay {
+  position: absolute;
+  inset: 0;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  z-index: 5;
+}
+
+:deep(.booting-spinner) {
+  gap: 6px;
+}
+
+:deep(.booting-spinner span) {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #6366f1;
+  animation: bounce-fade 1s ease-in-out infinite;
+}
+
+:deep(.booting-spinner span:nth-child(2)) {
+  animation-delay: 0.15s;
+}
+
+:deep(.booting-spinner span:nth-child(3)) {
+  animation-delay: 0.3s;
+}
+
+.booting-text {
+  font-size: 11px;
+  font-weight: 500;
+  color: #a1a1aa;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.3s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}

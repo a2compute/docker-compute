@@ -1,0 +1,31 @@
+FROM alpine:3.22.4
+LABEL maintainer="Gabriel <[EMAIL_ADDRESS]>"
+
+ENV HOME=/home/alpine \
+    USER=alpine
+
+# Install everything in one layer — no inline comments inside the apk line
+RUN apk add --no-cache \
+    sudo \
+    bash \
+    python3 \
+    py3-pip \
+    git \
+    curl \
+    && pip3 install --break-system-packages websockets \
+    && adduser -h /home/alpine -s /bin/bash -S -D alpine \
+    && addgroup alpine tty \
+    && echo 'alpine ALL=(ALL) NOPASSWD:ALL' >> /etc/sudoers
+
+USER alpine
+WORKDIR /home/alpine
+
+COPY --chown=alpine:alpine pty_server.py /pty_server.py
+
+# Python PTY WebSocket terminal
+EXPOSE 7080
+
+# Run as root (via sudo) so bash sessions have full system access
+# (apk, service management, etc.). The alpine user has NOPASSWD:ALL
+# sudo, so no password is needed.
+CMD ["sudo", "python3", "/pty_server.py"]

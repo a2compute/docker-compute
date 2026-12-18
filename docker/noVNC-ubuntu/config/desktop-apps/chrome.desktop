@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Chrome
+Comment=Access the Internet
+Exec=google-chrome-stable --no-sandbox --disable-dev-shm-usage --disable-gpu --disable-background-networking --disable-sync --no-first-run --no-default-browser-check --password-store=basic %U
+Icon=google-chrome
+Terminal=false
+Categories=Network;WebBrowser;
+StartupNotify=true

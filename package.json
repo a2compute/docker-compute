@@ -1,0 +1,46 @@
+{
+  "name": "a2compute",
+  "version": "1.0.0",
+  "description": "Virtual PCs for AI agents; unified CLI, dashboard, and SDK",
+  "author": {
+    "name": "A2Compute",
+    "email": "hello@a2compute.com",
+    "url": "https://a2compute.com"
+  },
+  "private": true,
+  "workspaces": [
+    "core",
+    "api",
+    "cli",
+    "ui"
+  ],
+  "bin": {
+    "a2compute": "./cli/cli.js"
+  },
+  "scripts": {
+    "start": "node -e \"require('./core/process-manager').startServices().then(s => { console.log('  API →', s.api.url); console.log('  UI  →', s.ui.url); })\"",
+    "stop": "node -e \"require('./core/process-manager').stopServices()\"",
+    "typecheck": "npm run typecheck --workspace=api",
+    "build": "npm run build --workspace=api && npm run build --workspace=ui",
+    "build:docker": "bash scripts/build-docker-images.sh",
+    "lint": "eslint .",
+    "test": "npm run build --workspace=api && npm run test --workspace=core && npm run test --workspace=cli && npm run test --workspace=ui && npm run test --workspace=api",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "eslint-plugin-vue": "^10.13.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.9.9",
+    "typescript-eslint": "^8.76.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "allowScripts": {
+    "sqlite3": true,
+    "esbuild": true
+  }
+}

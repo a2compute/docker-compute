@@ -1,0 +1,31 @@
+{
+  "name": "a2compute",
+  "version": "1.0.0",
+  "description": "Computer for agents SDK",
+  "author": {
+    "name": "A2Compute",
+    "email": "hello@a2compute.com",
+    "url": "https://a2compute.com"
+  },
+  "main": "app.js",
+  "bin": {
+    "a2compute": "./cli.js"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "a2compute-core": "*",
+    "chalk": "^4.1.2",
+    "cli-table3": "^0.6.5",
+    "ora": "^5.4.1",
+    "ws": "^8.18.0"
+  },
+  "engines": {
+    "node": ">=12.0.0"
+  },
+  "private": true,
+  "devDependencies": {
+    "prettier": "^3.9.9"
+  }
+}

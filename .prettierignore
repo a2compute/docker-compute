@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Build output
+ui/dist/
+ui/.vite/
+
+# Database files
+api/data/
+
+# Logs
+logs/
+
+# Lock files (auto-generated, never hand-edit)
+package-lock.json
+**/package-lock.json
+
+# Python (Prettier does not support Python)
+python/
+
+# Docker shell scripts and Python utilities in docker/
+docker/

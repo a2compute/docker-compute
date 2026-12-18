@@ -1,0 +1,48 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Build outputs
+api/dist/
+ui/dist/
+**/dist/
+*.tsbuildinfo
+
+# Runtime state, databases, secrets & user uploads
+api/data/
+api/uploads/
+api/backups/
+*.sqlite
+*.sqlite3
+*.db
+.owner-session
+.api-key-secret
+.a2compute.pids.*
+
+# Logs
+logs/*.log
+*.log
+npm-debug.log*
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Editor, IDE & local agent directories
+.vscode/
+.idea/
+.claude/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Test coverage & temporary archives
+coverage/
+*.tgz
+*.zip
+*.tar.gz

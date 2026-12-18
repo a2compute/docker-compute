@@ -1,0 +1,138 @@
+.terminal-pane {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.term-tabbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  background: #0b0b0c;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  flex-shrink: 0;
+  overflow-x: auto;
+}
+
+.term-tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #71717a;
+  cursor: pointer;
+  border-radius: 9999px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+  transition:
+    color 0.15s ease,
+    background 0.15s ease,
+    border-color 0.15s ease;
+  font-family: var(--font-sans);
+  user-select: none;
+}
+
+.term-tab:hover {
+  color: #d4d4d8;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.term-tab.active {
+  color: #f4f4f5;
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.tab-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: #444;
+  transition: background 0.3s;
+}
+
+.tab-dot.connected {
+  background: #50fa7b;
+  box-shadow: 0 0 4px #50fa7b88;
+}
+
+.tab-dot.connecting {
+  background: #f1fa8c;
+  animation: pulse 1s ease-in-out infinite;
+}
+
+.tab-dot.error {
+  background: #ff5555;
+}
+
+.tab-close {
+  background: none;
+  border: none;
+  color: #444;
+  font-size: 10px;
+  cursor: pointer;
+  padding: 1px 3px;
+  border-radius: 3px;
+  margin-left: 2px;
+}
+
+.tab-close:hover {
+  background: #333;
+  color: #aaa;
+}
+
+.tab-add {
+  background: transparent;
+  border: 1px solid transparent;
+  color: #71717a;
+  width: 26px;
+  height: 26px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.tab-add:hover {
+  color: #f4f4f5;
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.term-body {
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+}
+
+.term-inner {
+  width: 100%;
+  height: 100%;
+  padding: 4px 6px;
+  box-sizing: border-box;
+}
+
+.term-inner :deep(.xterm) {
+  height: 100%;
+}
+
+.term-inner :deep(.xterm-viewport) {
+  overflow-y: auto !important;
+  scrollbar-width: thin;
+}
+
+.term-inner :deep(.xterm-screen) {
+  cursor: text;
+}

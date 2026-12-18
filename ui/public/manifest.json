@@ -1,0 +1,16 @@
+{
+  "name": "A2Compute",
+  "short_name": "A2Compute",
+  "description": "Computer for AI Agents",
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#09090b",
+  "background_color": "#09090b",
+  "icons": [
+    {
+      "src": "/src/assets/images/favicon.jpg",
+      "sizes": "any",
+      "type": "image/jpeg"
+    }
+  ]
+}

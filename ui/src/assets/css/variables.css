@@ -1,0 +1,80 @@
+@font-face {
+  font-family: "GeistSans";
+  src: url("geist/fonts/geist-sans/Geist-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "GeistSans";
+  src: url("geist/fonts/geist-sans/Geist-Italic[wght].woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "GeistSans Fallback";
+  src: local("Arial");
+  ascent-override: 95.94%;
+  descent-override: 28.16%;
+  line-gap-override: 0%;
+  size-adjust: 104.76%;
+}
+
+:root {
+  /* Backgrounds — aligned to the main dashboard shell */
+  --bg: #0d0d0e;
+  --bg-chrome: #0b0b0c;
+  --bg-inset: #09090b;
+
+  /* Surfaces & Cards */
+  --surface: #111113;
+  --card-bg: #111113;
+  --surface2: #18181b;
+  --surface-hover: #1c1c21;
+  --popover-bg: #121215;
+
+  /* Borders */
+  --border-subtle: #1a1a1e;
+  --card-border: #1f1f23;
+  --border: #27272a;
+  --border2: #3f3f46;
+
+  /* Text */
+  --text: #dedede;
+  --text-heading: #dedede;
+  --text-strong: #dedede;
+  --text-body: #9e9e9e;
+  --text-secondary: #9e9e9e;
+  --muted: #828282;
+  --text-faint: #636363;
+
+  /* Accents & Status */
+  --accent: #00e5a0;
+  --accent2: #0094ff;
+  --primary: #6366f1;
+  --primary-hover: #4f46e5;
+  --success: #22c55e;
+  --danger: #ef4444;
+  --warn: #f59e0b;
+
+  /* Typography */
+  --font-ui: "GeistSans", "GeistSans Fallback", -apple-system, BlinkMacSystemFont,
+    Segoe UI, system-ui, sans-serif;
+  --font-sans: var(--font-ui);
+  --font-head: var(--font-ui);
+  --font-mono: var(--font-ui);
+  --text-size-base: 1rem;
+  --text-leading-base: 1.8;
+  --text-size-sm: 0.875rem;
+  --text-leading-sm: 1.25rem;
+  --heading-size: 1.5em;
+  --heading-tracking: -0.025em;
+  --heading-weight: 600;
+
+  /* Radii */
+  --radius: 6px;
+  --radius-card: 10px;
+}

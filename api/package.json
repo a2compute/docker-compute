@@ -1,0 +1,36 @@
+{
+  "name": "a2compute-api",
+  "version": "1.0.0",
+  "description": "API to manage VNC Docker containers",
+  "author": {
+    "name": "A2Compute",
+    "email": "hello@a2compute.com",
+    "url": "https://a2compute.com"
+  },
+  "main": "dist/index.js",
+  "scripts": {
+    "start": "node dist/index.js",
+    "prebuild": "node -e \"const fs=require('fs');fs.rmSync('dist',{recursive:true,force:true});\"",
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/*.test.js",
+    "dev": "nodemon --exec \"ts-node index.ts\" --delay 500ms --ext ts"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.19.2",
+    "sequelize": "^6.37.8",
+    "sqlite3": "^6.0.1",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.0.0",
+    "@types/ws": "^8.5.13",
+    "nodemon": "^3.1.14",
+    "prettier": "^3.9.9",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.7.0"
+  }
+}

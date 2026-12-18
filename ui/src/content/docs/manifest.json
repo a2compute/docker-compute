@@ -1,0 +1,296 @@
+{
+  "site": {
+    "name": "A2Compute",
+    "version": "v1.0",
+    "description": "Linux desktops and terminals your AI agents control via GUI, CLI, or REST API.",
+    "apiBaseUrl": "http://localhost:3813",
+    "dashboardUrl": "/dashboard"
+  },
+  "defaultSlug": "introduction",
+  "tabs": [
+    {
+      "id": "documentation",
+      "label": "Documentation",
+      "groups": [
+        {
+          "title": "Getting Started",
+          "pages": [
+            {
+              "slug": "introduction",
+              "title": "Introduction",
+              "description": "What A2Compute is, how it works, and how to spin up cloud desktops for AI agents.",
+              "file": "getting-started/introduction.md",
+              "tags": ["overview", "architecture", "sandboxes", "novnc", "docker"]
+            },
+            {
+              "slug": "initial-setup",
+              "title": "Initial Setup",
+              "description": "Download and install Node.js and Docker for your machine, then build the Ubuntu container images first.",
+              "file": "getting-started/initial-setup.md",
+              "badge": "Setup",
+              "tags": ["setup", "install", "docker", "nodejs", "ubuntu", "build", "windows", "macos", "linux"]
+            },
+            {
+              "slug": "quickstart",
+              "title": "Quickstart",
+              "description": "Install A2Compute, sign in with browser SSO, and launch your first agent computer in under 2 minutes.",
+              "file": "getting-started/quickstart.md",
+              "badge": "2 min",
+              "tags": ["install", "setup", "start", "sso", "create"]
+            },
+            {
+              "slug": "authentication",
+              "title": "Authentication & SSO",
+              "description": "Authenticate via browser Single Sign-On, personal API keys, or Ed25519 collaborator credentials.",
+              "file": "getting-started/authentication.md",
+              "badge": "SSO",
+              "tags": ["auth", "sso", "apikey", "login", "token", "ed25519"]
+            }
+          ]
+        },
+        {
+          "title": "Core Concepts",
+          "pages": [
+            {
+              "slug": "computers-and-workspaces",
+              "title": "Computers & Workspaces",
+              "description": "Organize Linux GUI desktops and headless terminal boxes into isolated workspaces.",
+              "file": "concepts/computers-and-workspaces.md",
+              "tags": ["desktop", "terminal", "workspace", "docker", "lifecycle"]
+            },
+            {
+              "slug": "computer-use",
+              "title": "Computer Use & GUI Control",
+              "description": "Capture screenshots and drive mouse, keyboard, bash, and Python inside live desktop containers.",
+              "file": "concepts/computer-use.md",
+              "tags": ["screenshot", "click", "type", "drag", "scroll", "gui", "agent"]
+            },
+            {
+              "slug": "snapshots-and-cloning",
+              "title": "Snapshots & Cloning",
+              "description": "Checkpoint container filesystems, roll back safely, and clone configured environments.",
+              "file": "concepts/snapshots-and-cloning.md",
+              "tags": ["snapshot", "restore", "clone", "checkpoint", "backup"]
+            },
+            {
+              "slug": "schedules-and-cron",
+              "title": "Schedules & Cron Jobs",
+              "description": "Automate PC startup, code execution, and automatic shutdown on one-time, interval, or cron schedules.",
+              "file": "concepts/schedules-and-cron.md",
+              "badge": "New",
+              "tags": ["schedule", "cron", "interval", "shutdown", "automation", "timer"]
+            },
+            {
+              "slug": "collaboration-and-iam",
+              "title": "Collaboration & IAM",
+              "description": "Share PCs with teammates or subagents using role-based invites, resource locks, and notifications.",
+              "file": "concepts/collaboration-and-iam.md",
+              "tags": ["iam", "rbac", "invite", "collab", "locks", "notifications"]
+            },
+            {
+              "slug": "networking-and-shares",
+              "title": "Networking & Shared Folders",
+              "description": "Connect containers across private Docker networks and mount persistent shared volumes.",
+              "file": "concepts/networking-and-shares.md",
+              "tags": ["network", "bridge", "shares", "volumes", "mount"]
+            }
+          ]
+        },
+        {
+          "title": "Agents & Automation",
+          "pages": [
+            {
+              "slug": "agent-workflows",
+              "title": "Agent Prompts & Workflows",
+              "description": "Connect Claude Code, Codex, Gemini, or custom Python/Node loops directly to A2Compute.",
+              "file": "guides/agent-workflows.md",
+              "tags": ["claude", "codex", "gemini", "mcp", "prompt", "llms"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cli",
+      "label": "CLI Reference",
+      "groups": [
+        {
+          "title": "CLI Setup",
+          "pages": [
+            {
+              "slug": "cli/overview",
+              "title": "Installation, Auth & Config",
+              "description": "Configure the a2compute CLI, run browser SSO, manage API keys, and control local services.",
+              "file": "cli/overview.md",
+              "tags": ["cli", "config", "login", "sso", "logout", "whoami", "app", "logs"]
+            }
+          ]
+        },
+        {
+          "title": "Commands",
+          "pages": [
+            {
+              "slug": "cli/containers",
+              "title": "Containers & Workspaces",
+              "description": "Create, list, start, stop, pause, clone, and delete containers and workspaces.",
+              "file": "cli/containers.md",
+              "tags": ["create", "list", "start", "stop", "pause", "clone", "delete", "workspace"]
+            },
+            {
+              "slug": "cli/execution-and-files",
+              "title": "Execution, SSH, tmux & Files",
+              "description": "Run shell commands, stream output, execute Node/Python, attach tmux sessions, and transfer files.",
+              "file": "cli/execution-and-files.md",
+              "tags": ["bash", "streambash", "exec", "python", "ssh", "tmux", "files", "upload", "download"]
+            },
+            {
+              "slug": "cli/gui-automation",
+              "title": "GUI Automation",
+              "description": "Take screenshots and dispatch clicks, typing, hotkeys, scrolling, and drags from the terminal.",
+              "file": "cli/gui-automation.md",
+              "tags": ["screenshot", "click", "move", "mousedown", "mouseup", "type", "key", "scroll", "drag"]
+            },
+            {
+              "slug": "cli/snapshots-iam-collab",
+              "title": "Snapshots, IAM & Collaboration",
+              "description": "Manage checkpoints, audit history, invites, role grants, shared folders, and resource locks.",
+              "file": "cli/snapshots-iam-collab.md",
+              "tags": ["snapshot", "history", "invite", "access", "share", "lock"]
+            },
+            {
+              "slug": "cli/schedules",
+              "title": "Schedules & Cron",
+              "description": "Create, list, test-run, inspect logs, pause, enable, and delete scheduled PC start/code/shutdown jobs.",
+              "file": "cli/schedules.md",
+              "badge": "New",
+              "tags": ["schedule", "cron", "every", "shutdown", "bash", "python", "node"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "api",
+      "label": "API Reference",
+      "groups": [
+        {
+          "title": "Overview",
+          "pages": [
+            {
+              "slug": "api/overview",
+              "title": "API Overview & WebSockets",
+              "description": "Base URL, authentication headers, error responses, and real-time WebSocket event streaming.",
+              "file": "api/overview.md",
+              "tags": ["rest", "http", "websocket", "headers", "errors", "health"]
+            }
+          ]
+        },
+        {
+          "title": "Endpoints",
+          "pages": [
+            {
+              "slug": "api/computers",
+              "title": "Computer Actions",
+              "description": "Drive screenshots, mouse, keyboard, bash, and Python execution via /api/v1/computers.",
+              "file": "api/computers.md",
+              "method": "POST",
+              "tags": ["v1", "computers", "screenshot", "click", "type", "bash", "python"]
+            },
+            {
+              "slug": "api/containers",
+              "title": "Containers & Stats",
+              "description": "Provision, inspect, control lifecycle, clone, and stream telemetry for Docker sandboxes.",
+              "file": "api/containers.md",
+              "method": "POST",
+              "tags": ["containers", "create", "clone", "start", "stop", "stats", "ready"]
+            },
+            {
+              "slug": "api/workspaces-and-files",
+              "title": "Workspaces & Files",
+              "description": "Manage workspaces and list, upload, download, or remove files inside containers.",
+              "file": "api/workspaces-and-files.md",
+              "method": "GET",
+              "tags": ["workspaces", "files", "upload", "download", "list"]
+            },
+            {
+              "slug": "api/auth-and-sso",
+              "title": "Auth, Profile & SSO",
+              "description": "Register, sign in, manage API keys, upload profile avatars, and orchestrate CLI browser SSO.",
+              "file": "api/auth-and-sso.md",
+              "method": "POST",
+              "tags": ["auth", "login", "register", "sso", "apikeys", "avatar", "profile"]
+            },
+            {
+              "slug": "api/iam-snapshots-collab",
+              "title": "Snapshots, IAM & Notifications",
+              "description": "Create/restore snapshots, manage invites and grants, mount shares, coordinate locks, and read notifications.",
+              "file": "api/iam-snapshots-collab.md",
+              "method": "GET",
+              "tags": ["snapshots", "iam", "invites", "shares", "collaboration", "notifications"]
+            },
+            {
+              "slug": "api/schedules",
+              "title": "PC Schedules & Cron",
+              "description": "Create, update, validate, manually trigger, and audit cron and interval automation jobs for containers.",
+              "file": "api/schedules.md",
+              "method": "POST",
+              "badge": "New",
+              "tags": ["schedules", "cron", "interval", "shutdown", "runs", "validate-cron"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "design-approach",
+      "label": "Design approach",
+      "groups": [
+        {
+          "title": "How It Works",
+          "pages": [
+            {
+              "slug": "design/overview",
+              "title": "How A2Compute Works",
+              "description": "A simple, visual guide to how the four parts of A2Compute work together.",
+              "file": "design/overview.md",
+              "tags": ["design", "architecture", "engineering", "schematic", "blueprint", "overview"]
+            },
+            {
+              "slug": "design/container-internals",
+              "title": "Inside a Virtual PC",
+              "description": "See the four simple rooms inside every virtual computer and how ports are assigned.",
+              "file": "design/container-internals.md",
+              "tags": ["container", "docker", "ports", "novnc", "desktop", "terminal", "audio"]
+            }
+          ]
+        },
+        {
+          "title": "Interactive Guides",
+          "pages": [
+            {
+              "slug": "design/workflows",
+              "title": "Step-by-Step Flows",
+              "description": "Simple animated walkthroughs of AI clicking, time-travel backups, and scheduled tasks.",
+              "file": "design/workflows.md",
+              "tags": ["workflows", "simulator", "click", "backup", "restore", "schedule", "cron"]
+            },
+            {
+              "slug": "design/security-and-iam",
+              "title": "Safety & Permissions",
+              "description": "Try the role picker to see how people and AI agents share a virtual PC safely.",
+              "file": "design/security-and-iam.md",
+              "tags": ["security", "iam", "roles", "permissions", "mouse", "lock", "sso"]
+            },
+            {
+              "slug": "design/data-and-lifecycle",
+              "title": "Memory & PC Lifecycle",
+              "description": "Compare Running, Paused, and Stopped states and see how files and backups stay tidy.",
+              "file": "design/data-and-lifecycle.md",
+              "tags": ["sqlite", "storage", "volumes", "lifecycle", "pause", "stop", "backup"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

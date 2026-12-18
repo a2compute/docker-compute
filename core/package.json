@@ -1,0 +1,16 @@
+{
+  "name": "a2compute-core",
+  "version": "1.0.0",
+  "description": "Shared core library — config, API client, and service lifecycle management",
+  "main": "index.js",
+  "private": true,
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

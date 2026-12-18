@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Files
+Comment=Browse files and folders
+Exec=thunar
+Icon=folder-blue
+Terminal=false
+Categories=System;FileManager;

@@ -1,0 +1,56 @@
+FROM ubuntu:24.04
+
+# Avoid interactive prompts during apt installs
+ENV DEBIAN_FRONTEND=noninteractive
+ENV TZ=UTC
+
+# Install dbus and noVNC dependencies
+RUN sed -i 's/^Components: main$/Components: main universe/' /etc/apt/sources.list.d/ubuntu.sources\
+    && apt-get update && apt-get install -y \
+    python3 \
+    python3-pip \
+    python3-websockify \
+    git \
+    wget \
+    curl \
+    # Misc utilities
+    sudo \
+    bash \
+    procps \
+    net-tools \
+    nano \
+    bzip2 \
+    ca-certificates \
+    && pip3 install --break-system-packages websockify websockets \
+    && ARCH="$(uname -m)" \
+    && case "${ARCH}" in x86_64|amd64) R_ARCH=amd64 ;; aarch64|arm64) R_ARCH=arm64 ;; *) echo "Unsupported arch: ${ARCH}" && exit 1 ;; esac \
+    && curl -fsSL "https://github.com/restic/restic/releases/download/v0.17.3/restic_0.17.3_linux_${R_ARCH}.bz2" | bunzip2 > /usr/local/bin/restic \
+    && chmod 755 /usr/local/bin/restic \
+    && mkdir -p /var/lib/a2compute-snapshots \
+    && chmod 700 /var/lib/a2compute-snapshots \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
+# --- Install systemctl replacement for Docker containers ---
+RUN curl -sSL https://raw.githubusercontent.com/gdraheim/docker-systemctl-replacement/master/files/docker/systemctl3.py -o /usr/local/bin/systemctl \
+    && curl -sSL https://raw.githubusercontent.com/gdraheim/docker-systemctl-replacement/master/files/docker/journalctl3.py -o /usr/local/bin/journalctl \
+    && chmod +x /usr/local/bin/systemctl /usr/local/bin/journalctl \
+    && mv /usr/bin/systemctl /usr/bin/systemctl.real 2>/dev/null || true \
+    && ln -sf /usr/local/bin/systemctl /usr/bin/systemctl \
+    && ln -sf /usr/local/bin/systemctl /bin/systemctl \
+    && mv /usr/bin/journalctl /usr/bin/journalctl.real 2>/dev/null || true \
+    && ln -sf /usr/local/bin/journalctl /usr/bin/journalctl \
+    && ln -sf /usr/local/bin/journalctl /bin/journalctl \
+    && rm -f /usr/sbin/policy-rc.d
+
+# Copy the PTY server and snapshot hook scripts
+COPY --chmod=755 pty_server.py /pty_server.py
+COPY --chmod=755 snapshot_hook.sh /snapshot_hook.sh
+COPY --chmod=755 terminal-entrypoint.sh /terminal-entrypoint.sh
+
+# Expose ports 
+# 7080 = WebSocket PTY server
+EXPOSE 7080
+
+# Run as root so bash sessions and pre-boot snapshot restores have full system access.
+ENTRYPOINT ["/terminal-entrypoint.sh"]

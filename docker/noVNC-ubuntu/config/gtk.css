@@ -1,0 +1,104 @@
+/* --- A2Compute Minimal XFCE4 Desktop Styling --- */
+
+/* Top Menu Bar Plugins (Panel 1) */
+#applicationsmenu-1 {
+  padding: 2px 4px;
+  border-radius: 9999px;
+  margin: 2px 6px 2px 8px;
+}
+
+#applicationsmenu-1:hover {
+  background-color: rgba(255, 255, 255, 0.14);
+}
+
+/* Open & Minimized Window Pills in Top Bar */
+#tasklist-4 button {
+  background-image: none;
+  background-color: rgba(255, 255, 255, 0.06);
+  color: #d4d4d8;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 6px;
+  padding: 0 10px;
+  margin: 3px 3px;
+  min-height: 26px;
+  box-shadow: none;
+}
+
+#tasklist-4 button image {
+  -gtk-icon-transform: scale(0.75);
+}
+
+#tasklist-4 button:hover {
+  background-color: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+#tasklist-4 button:checked {
+  background-color: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+
+#clock-3 {
+  color: #f4f4f5;
+  font-weight: 500;
+  padding: 0 12px;
+  border-radius: 6px;
+  margin: 2px 4px;
+}
+
+#clock-3:hover {
+  background-color: rgba(255, 255, 255, 0.12);
+}
+
+/* Floating Rounded Frosted-Glass Bottom Dock (Panel 2 Launchers) */
+#launcher-10 button,
+#launcher-11 button,
+#launcher-12 button,
+#launcher-13 button {
+  background-image: none;
+  background-color: rgba(255, 255, 255, 0.13);
+  border-style: solid;
+  border-color: rgba(255, 255, 255, 0.22);
+  border-top-width: 1px;
+  border-bottom-width: 1px;
+  border-left-width: 0;
+  border-right-width: 0;
+  border-radius: 0;
+  margin: 0 0 10px 0;
+  padding: 7px 7px;
+  box-shadow: none;
+}
+
+#launcher-10 button {
+  border-left-width: 1px;
+  border-radius: 9999px 0 0 9999px;
+  padding-left: 16px;
+}
+
+#launcher-13 button {
+  border-right-width: 1px;
+  border-radius: 0 9999px 9999px 0;
+  padding-right: 16px;
+}
+
+#launcher-10 button:hover,
+#launcher-11 button:hover,
+#launcher-12 button:hover,
+#launcher-13 button:hover {
+  background-color: rgba(255, 255, 255, 0.24);
+}
+
+/* Clean Desktop Icon Labels with subtle shadow (no ugly box) */
+XfdesktopIconView.view {
+  background: transparent;
+  color: #f4f4f5;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+}
+
+XfdesktopIconView.view:active,
+XfdesktopIconView.view:selected {
+  background-color: rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+  color: #ffffff;
+}

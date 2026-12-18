@@ -1,0 +1,364 @@
+.workspace {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: #09090b;
+  color: var(--text-body);
+  font-family: var(--font-ui);
+  font-size: var(--text-size-base);
+  line-height: var(--text-leading-base);
+  overflow: hidden;
+}
+
+/* --- Header --- */
+.ws-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 16px;
+  height: 54px;
+  flex-shrink: 0;
+  background: #0a0a0b;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  z-index: 10;
+}
+
+.ws-header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* Circular icon button (Back, Fullscreen) */
+.ws-circle-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: #a1a1aa;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.ws-circle-btn:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #f4f4f5;
+}
+
+/* --- Breadcrumb & Title --- */
+.ws-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ws-crumb-link {
+  background: transparent;
+  border: none;
+  color: var(--text-body);
+  font-family: var(--font-ui);
+  font-size: var(--text-size-sm);
+  line-height: var(--text-leading-sm);
+  font-weight: 500;
+  padding: 4px 8px;
+  border-radius: 9999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.ws-crumb-link:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-heading);
+}
+
+.ws-crumb-sep {
+  color: #3f3f46;
+  flex-shrink: 0;
+}
+
+.ws-crumb-current {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 3px 6px;
+}
+
+.ws-crumb-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #d4d4d8;
+  flex-shrink: 0;
+}
+
+.ws-title {
+  font-family: var(--font-ui);
+  font-weight: var(--heading-weight);
+  font-size: var(--text-size-sm);
+  line-height: var(--text-leading-sm);
+  letter-spacing: var(--heading-tracking);
+  color: var(--text-heading);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ws-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  margin-left: 2px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 11px;
+  font-weight: 500;
+  color: #a1a1aa;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.ws-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: #71717a;
+}
+
+.ws-status-pill.live .ws-status-dot {
+  background: #4ade80;
+  box-shadow: 0 0 6px rgba(74, 222, 128, 0.45);
+}
+
+.ws-status-pill.booting .ws-status-dot {
+  background: #f59e0b;
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+/* --- Header Right — Mature Pill Controls --- */
+.ws-header-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+.ws-header-divider {
+  width: 1px;
+  height: 18px;
+  background: rgba(255, 255, 255, 0.09);
+  margin: 0 2px;
+}
+
+.ws-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: var(--text-heading);
+  font-family: var(--font-ui);
+  font-size: var(--text-size-sm);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    transform 0.1s ease;
+}
+
+.ws-pill-btn:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
+.ws-pill-btn:active {
+  transform: scale(0.98);
+}
+
+/* Active toggle pill (e.g. Terminal / Collab active) */
+.ws-pill-btn.active {
+  background: rgba(255, 255, 255, 0.13);
+  border-color: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+
+/* Primary crisp white pill CTA (matches Copy link / Upgrade style) */
+.ws-pill-btn.primary {
+  background: #f2f2f2;
+  border-color: #f2f2f2;
+  color: #09090b;
+  font-weight: 600;
+  padding: 0 15px;
+}
+
+.ws-pill-btn.primary:hover {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #09090b;
+}
+
+/* --- Main Split Workspace Body --- */
+.ws-body {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+  background: #09090b;
+}
+
+.ws-body.is-dragging {
+  user-select: none;
+  cursor: ew-resize;
+}
+
+/* Prevent VNC canvas & xterm from intercepting pointer events during resize drags */
+.ws-body.is-dragging .ws-left,
+.ws-body.is-dragging .ws-terminal {
+  pointer-events: none;
+}
+
+.ws-left {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
+  padding: 12px 6px 12px 14px;
+  background: #09090b;
+}
+
+.vnc-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 0;
+}
+
+.vnc-area :deep(.computer-display) {
+  height: 100%;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* --- Sleek Seamless Drag Handle --- */
+.drag-handle {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #09090b;
+  user-select: none;
+  z-index: 5;
+  transition: background 0.15s ease;
+}
+
+.drag-handle.vertical {
+  width: 12px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.drag-pill {
+  width: 3px;
+  height: 36px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.1);
+  transition:
+    background 0.15s ease,
+    height 0.15s ease;
+}
+
+.drag-handle:hover .drag-pill,
+.drag-handle.dragging .drag-pill {
+  background: rgba(255, 255, 255, 0.34);
+  height: 52px;
+}
+
+/* --- Right Terminal / Collab Panel --- */
+.terminal-area {
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.terminal-area.full-height {
+  flex: 1;
+  height: 100% !important;
+}
+
+.ws-terminal {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid rgba(255, 255, 255, 0.07);
+  overflow: hidden;
+  background: #0d0d0e;
+}
+
+.ws-terminal.full-width {
+  flex: 1;
+  width: 100%;
+  border-left: none;
+}
+
+/* --- Not Found State --- */
+.not-found {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  gap: 14px;
+  color: #71717a;
+  background: #09090b;
+}
+
+.not-found button {
+  background: #f4f4f5;
+  border: 1px solid #f4f4f5;
+  color: #09090b;
+  padding: 8px 18px;
+  border-radius: 9999px;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  transition: background 0.15s ease;
+}
+
+.not-found button:hover {
+  background: #ffffff;
+}

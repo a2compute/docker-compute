@@ -1,0 +1,186 @@
+FROM ubuntu:24.04
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    TZ=UTC \
+    LANG=en_US.UTF-8 \
+    LC_ALL=en_US.UTF-8
+
+# --- Layer 1: Core Ubuntu desktop, VNC server, Python & system utilities ---
+# Rarely changes — cached across theme, browser, script, and config edits.
+RUN sed -i 's/^Components: main$/Components: main universe/' /etc/apt/sources.list.d/ubuntu.sources \
+    && apt-get update \
+    && apt-get install -y \
+        xfce4 \
+        xfce4-terminal \
+        xfce4-goodies \
+        tigervnc-standalone-server \
+        tigervnc-common \
+        dbus \
+        dbus-x11 \
+        python3 \
+        python3-pip \
+        python3-websockify \
+        python3-websockets \
+        git \
+        curl \
+        sudo \
+        procps \
+        net-tools \
+        nano \
+        xterm \
+        scrot \
+        imagemagick \
+        ffmpeg \
+        xdotool \
+        locales \
+        pulseaudio \
+        pulseaudio-utils \
+        bzip2 \
+        ca-certificates \
+        libglib2.0-bin \
+    && locale-gen en_US.UTF-8 \
+    && update-locale LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
+
+# --- Layer 2: Desktop themes, icon packs, cursors & fonts ---
+RUN apt-get update \
+    && apt-get install -y \
+        arc-theme \
+        papirus-icon-theme \
+        breeze-cursor-theme \
+        fonts-inter \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
+
+# --- Layer 3: Google Chrome browser (isolated so config tweaks never re-download) ---
+RUN ARCH="$(uname -m)" \
+    && if [ "${ARCH}" = "x86_64" ] || [ "${ARCH}" = "amd64" ]; then \
+        curl -fsSL https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb -o /tmp/google-chrome.deb \
+        && apt-get update \
+        && apt-get install -y /tmp/google-chrome.deb \
+        && rm -f /tmp/google-chrome.deb; \
+    else \
+        apt-get update \
+        && apt-get install -y chromium-browser || true; \
+    fi \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
+
+# --- Layer 4: Python extras, Restic, systemctl replacement & noVNC ---
+RUN pip3 install --default-timeout=100 --break-system-packages websockify websockets || true \
+    && ARCH="$(uname -m)" \
+    && case "${ARCH}" in x86_64|amd64) R_ARCH=amd64 ;; aarch64|arm64) R_ARCH=arm64 ;; *) echo "Unsupported arch: ${ARCH}" && exit 1 ;; esac \
+    && curl -fsSL "https://github.com/restic/restic/releases/download/v0.17.3/restic_0.17.3_linux_${R_ARCH}.bz2" | bunzip2 > /usr/local/bin/restic \
+    && chmod 755 /usr/local/bin/restic \
+    && mkdir -p /var/lib/a2compute-snapshots \
+    && chmod 700 /var/lib/a2compute-snapshots \
+    && curl -sSL https://raw.githubusercontent.com/gdraheim/docker-systemctl-replacement/master/files/docker/systemctl3.py -o /usr/local/bin/systemctl \
+    && curl -sSL https://raw.githubusercontent.com/gdraheim/docker-systemctl-replacement/master/files/docker/journalctl3.py -o /usr/local/bin/journalctl \
+    && chmod +x /usr/local/bin/systemctl /usr/local/bin/journalctl \
+    && mv /usr/bin/systemctl /usr/bin/systemctl.real 2>/dev/null || true \
+    && ln -sf /usr/local/bin/systemctl /usr/bin/systemctl \
+    && ln -sf /usr/local/bin/systemctl /bin/systemctl \
+    && mv /usr/bin/journalctl /usr/bin/journalctl.real 2>/dev/null || true \
+    && ln -sf /usr/local/bin/journalctl /usr/bin/journalctl \
+    && ln -sf /usr/local/bin/journalctl /bin/journalctl \
+    && rm -f /usr/sbin/policy-rc.d \
+    && git clone --depth=1 https://github.com/novnc/noVNC.git /opt/noVNC \
+    && git clone --depth=1 https://github.com/novnc/websockify.git /opt/noVNC/utils/websockify \
+    && ln -s /opt/noVNC/vnc.html /opt/noVNC/index.html \
+    && sed -i "s/UI.initSetting('resize', 'off')/UI.initSetting('resize', 'remote')/" /opt/noVNC/app/ui.js \
+    && mkdir -p /root/.vnc \
+    && echo "password" | vncpasswd -f > /root/.vnc/passwd \
+    && chmod 600 /root/.vnc/passwd
+
+# --- Layer 5: Wallpapers (static media) ---
+COPY wallpapers/* /usr/share/backgrounds/xfce/
+
+# --- Layer 6: Runtime scripts & background services ---
+COPY --chmod=755 entrypoint.sh /entrypoint.sh
+COPY --chmod=755 snapshot_hook.sh /snapshot_hook.sh
+COPY --chmod=755 pty_server.py /pty_server.py
+COPY --chmod=755 audio_server.py /audio_server.py
+COPY --chmod=755 xstartup.sh /root/.vnc/xstartup
+
+# --- Layer 7: Brand asset — crisp circular A2Compute logo (128x128) ---
+COPY assets/a2-logo.jpg /tmp/a2-logo.jpg
+RUN convert /tmp/a2-logo.jpg -resize 128x128^ -gravity center -extent 128x128 \
+        \( -size 128x128 xc:none -fill white -draw "circle 63.5,63.5 63.5,1" \) \
+        -alpha off -compose CopyOpacity -composite \
+        /usr/share/pixmaps/a2compute-logo.png \
+    && rm -f /tmp/a2-logo.jpg
+
+# --- Layer 8: Desktop shortcuts, dock launchers, Chrome flags, numpy & bloat strip ---
+COPY config/desktop-apps/ /tmp/desktop-apps/
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends python3-numpy \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/* \
+    # Disable unnecessary desktop autostart daemons & thumbnailer (~250MB RAM saved per PC)
+    && rm -f \
+        /etc/xdg/autostart/org.gnome.Evolution-alarm-notify.desktop \
+        /etc/xdg/autostart/nm-applet.desktop \
+        /etc/xdg/autostart/xfce4-power-manager.desktop \
+        /etc/xdg/autostart/at-spi-dbus-bus.desktop \
+        /etc/xdg/autostart/xscreensaver.desktop \
+        /etc/xdg/autostart/light-locker.desktop \
+        /etc/xdg/autostart/print-applet.desktop \
+        /etc/xdg/autostart/xiccd.desktop \
+        /etc/xdg/autostart/gnome-keyring-pkcs11.desktop \
+        /etc/xdg/autostart/gnome-keyring-secrets.desktop \
+        /etc/xdg/autostart/gnome-keyring-ssh.desktop \
+        /usr/share/dbus-1/services/org.xfce.Tumbler.*.service \
+    && CHROME_FLAGS="--no-sandbox --disable-dev-shm-usage --disable-gpu --disable-background-networking --disable-sync --no-first-run --no-default-browser-check --password-store=basic" \
+    # Wrap CLI binaries & patch system menu entry so Chrome never prompts for gnome-keyring or spawns software GPU
+    && if [ -x /opt/google/chrome/google-chrome ]; then \
+        printf '#!/bin/sh\nexec /opt/google/chrome/google-chrome %s "$@"\n' "${CHROME_FLAGS}" > /usr/local/bin/google-chrome-stable \
+        && chmod +x /usr/local/bin/google-chrome-stable \
+        && ln -sf /usr/local/bin/google-chrome-stable /usr/local/bin/google-chrome; \
+    fi \
+    && if [ -f /usr/share/applications/google-chrome.desktop ]; then \
+        sed -i "s|^Exec=/usr/bin/google-chrome-stable|Exec=/usr/bin/google-chrome-stable ${CHROME_FLAGS}|g" /usr/share/applications/google-chrome.desktop; \
+    fi \
+    && mkdir -p \
+        /root/Desktop \
+        /root/.config/xfce4/panel/launcher-10 \
+        /root/.config/xfce4/panel/launcher-11 \
+        /root/.config/xfce4/panel/launcher-12 \
+        /root/.config/xfce4/panel/launcher-13 \
+        /root/.config/xfce4/terminal \
+    # Curated desktop shortcuts (Terminal, Files, Text Editor, Chrome)
+    && cp /tmp/desktop-apps/terminal.desktop /root/Desktop/terminal.desktop \
+    && cp /tmp/desktop-apps/files.desktop    /root/Desktop/files.desktop \
+    && cp /tmp/desktop-apps/editor.desktop   /root/Desktop/editor.desktop \
+    && cp /tmp/desktop-apps/chrome.desktop   /root/Desktop/chrome.desktop \
+    && chmod +x /root/Desktop/*.desktop \
+    # Bottom dock launchers: Chrome, Files, Terminal, Settings (no Text Editor)
+    && cp /tmp/desktop-apps/chrome.desktop   /root/.config/xfce4/panel/launcher-10/chrome.desktop \
+    && cp /tmp/desktop-apps/files.desktop    /root/.config/xfce4/panel/launcher-11/files.desktop \
+    && cp /tmp/desktop-apps/terminal.desktop /root/.config/xfce4/panel/launcher-12/terminal.desktop \
+    && cp /tmp/desktop-apps/settings.desktop /root/.config/xfce4/panel/launcher-13/settings.desktop \
+    && chmod +x /root/.config/xfce4/panel/launcher-*/*.desktop \
+    && rm -rf /tmp/desktop-apps \
+    # Clean dark xfce4-terminal defaults
+    && printf '%s\n' \
+        '[Configuration]' \
+        'ColorForeground=#ededed' \
+        'ColorBackground=#0d0d0e' \
+        'ColorCursor=#a1a1aa' \
+        'FontName=DejaVu Sans Mono 10' \
+        'MiscMenubarDefault=FALSE' \
+        'MiscBordersDefault=TRUE' \
+        'MiscDefaultGeometry=100x28' \
+        > /root/.config/xfce4/terminal/terminalrc
+
+# --- Layer 9: XFCE4 panel, desktop, theme & GTK CSS (fastest rebuild layer) ---
+COPY config/xfce4-panel.xml   /root/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml
+COPY config/xfce4-desktop.xml /root/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml
+COPY config/xsettings.xml     /root/.config/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml
+COPY config/xfwm4.xml         /root/.config/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml
+COPY config/gtk.css           /root/.config/gtk-3.0/gtk.css
+
+# 5999 = VNC (display :99) | 6080 = noVNC web UI | 7080 = WebSocket PTY server | 5050 = WebSocket audio
+EXPOSE 5999 6080 7080 5050
+
+ENTRYPOINT ["/entrypoint.sh"]

@@ -1,0 +1,91 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text-body);
+  color-scheme: dark;
+  font-family: var(--font-ui);
+  font-size: var(--text-size-base);
+  line-height: var(--text-leading-base);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  color: var(--text-heading);
+  font-weight: var(--heading-weight);
+  letter-spacing: var(--heading-tracking);
+  line-height: 1.3;
+}
+
+h1,
+h2 {
+  font-size: var(--heading-size);
+}
+
+b,
+strong {
+  color: var(--text-strong);
+  font-weight: 600;
+}
+
+small {
+  font-size: var(--text-size-sm);
+  line-height: var(--text-leading-sm);
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+select {
+  color-scheme: dark;
+  background-color: #141417;
+  color: var(--text-heading);
+}
+
+select option,
+select optgroup {
+  background-color: #141417;
+  color: var(--text-heading);
+}
+
+code,
+pre,
+kbd,
+samp {
+  font-family: var(--font-ui);
+}
+#app {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border2);
+  border-radius: 2px;
+}
