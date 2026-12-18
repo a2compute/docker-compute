@@ -43,11 +43,11 @@ jobs:
           node-version: ${{ matrix.node-version }}
           cache: npm
 
-      # Use `npm install` instead of `npm ci` so platform-specific optional
-      # binaries (e.g. @rollup/rollup-linux-x64-gnu, @esbuild/linux-x64) are
-      # resolved cleanly on Linux even when package-lock.json was generated on Windows/macOS.
+      # Remove Windows-generated lockfile before installing on Linux so npm resolves
+      # platform-specific optional binaries (@rollup/rollup-linux-x64-gnu, @esbuild/linux-x64)
+      # cleanly (see npm/cli#4828).
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: rm -f package-lock.json && npm install --no-audit --no-fund
 
       - name: Typecheck API
         run: npm run typecheck
