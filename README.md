@@ -189,6 +189,10 @@ npm run build       # Builds api/ (tsc) and ui/ (Vite production bundle)
 
 Each workspace includes its own test suite and guide: [`core/test/`](core/test/README.md), [`cli/test/`](cli/test/README.md), [`ui/test/`](ui/test/README.md), and [`api/test/`](api/test/README.md).
 
+## Contributing
+
+Contributions are welcome! See **[CONTRIBUTING.md](CONTRIBUTING.md)** for local setup instructions, testing guidelines, and pull request conventions.
+
 ## License
 
 This project is licensed under the **[MIT License](LICENSE)**.
