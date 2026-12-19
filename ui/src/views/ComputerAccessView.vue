@@ -453,8 +453,8 @@
                       type="button"
                       class="ui-circle-btn sm danger"
                       @click="revokeGrant(g)"
-                      title="Revoke access"
-                      aria-label="Revoke access"
+                      title="Delete member"
+                      aria-label="Delete member"
                     >
                       <HugeiconsIcon :icon="Delete01Icon" :size="13" />
                     </button>
@@ -657,7 +657,7 @@
                     @click="revokeInvite(inv)"
                   >
                     <HugeiconsIcon :icon="Delete01Icon" :size="12" />
-                    <span>Revoke</span>
+                    <span>Delete</span>
                   </button>
                 </div>
               </div>
@@ -1688,24 +1688,28 @@ async function submitEditGrant() {
 async function revokeGrant(g) {
   if (!agent.value) return;
   const ok = await confirmDialog({
-    title: "Revoke access",
-    message: `Revoke "${g.name}" access and invalidate their session keys on "${agent.value.name}"?`,
-    confirmLabel: "Revoke",
+    title: "Delete member",
+    message: `Delete "${g.name}" from "${agent.value.name}"? This removes their access, session keys, and associated principal.`,
+    confirmLabel: "Delete",
   });
   if (!ok) return;
   try {
-    await revokePcAccessApi(agent.value.hostname, identifier.value, g.principalId);
+    const res = await revokePcAccessApi(
+      agent.value.hostname,
+      identifier.value,
+      g.principalId,
+    );
     toastStore.add({
       id: `toast-rev-${Date.now()}`,
-      title: `Revoked ${g.name}`,
+      title: res?.message || `Deleted ${g.name}`,
       type: "success",
-      duration: 2500,
+      duration: 2800,
     });
     await loadAll();
   } catch (err) {
     toastStore.add({
       id: `toast-rev-err-${Date.now()}`,
-      title: "Revoke failed",
+      title: "Delete failed",
       subtitle: err.message,
       type: "error",
       duration: 4000,
@@ -1715,13 +1719,29 @@ async function revokeGrant(g) {
 
 async function revokeInvite(inv) {
   if (!agent.value) return;
+  const memberNote =
+    inv.useCount > 0
+      ? ` This will also delete all members who joined through this link (${inv.useCount} use${inv.useCount === 1 ? "" : "s"}) and their associated principals.`
+      : " Any members associated with this link and their associated principals will also be deleted.";
+  const ok = await confirmDialog({
+    title: "Delete invite link",
+    message: `Delete invite #${inv.id.slice(0, 8)}?${memberNote}`,
+    confirmLabel: "Delete",
+  });
+  if (!ok) return;
   try {
-    await revokePcInviteApi(agent.value.hostname, identifier.value, inv.id);
+    const res = await revokePcInviteApi(agent.value.hostname, identifier.value, inv.id);
+    toastStore.add({
+      id: `toast-inv-rev-${Date.now()}`,
+      title: res?.message || "Invite deleted",
+      type: "success",
+      duration: 3000,
+    });
     await loadAll();
   } catch (err) {
     toastStore.add({
       id: `toast-inv-rev-${Date.now()}`,
-      title: "Revoke failed",
+      title: "Delete failed",
       subtitle: err.message,
       type: "error",
       duration: 4000,

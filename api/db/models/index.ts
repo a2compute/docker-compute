@@ -53,6 +53,9 @@ SessionCredential.belongsTo(Principal, { foreignKey: "principalId", as: "princip
 Principal.hasMany(PcAccessGrant, { foreignKey: "principalId", as: "grants", onDelete: "CASCADE" });
 PcAccessGrant.belongsTo(Principal, { foreignKey: "principalId", as: "principal" });
 
+PcInvite.hasMany(PcAccessGrant, { foreignKey: "inviteId", as: "grants", onDelete: "SET NULL", onUpdate: "CASCADE" });
+PcAccessGrant.belongsTo(PcInvite, { foreignKey: "inviteId", as: "invite", onDelete: "SET NULL", onUpdate: "CASCADE" });
+
 SharedFolder.hasMany(SharedFolderMount, { foreignKey: "shareId", as: "mounts", onDelete: "CASCADE" });
 SharedFolderMount.belongsTo(SharedFolder, { foreignKey: "shareId", as: "share" });
 

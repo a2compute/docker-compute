@@ -633,6 +633,7 @@ router.post(
           osUser,
           grantedBy: notif.senderName,
           revokedAt: null,
+          inviteId: null,
           ...(pcOwnerUid && !existingGrant.uid ? { uid: pcOwnerUid } : {}),
         });
       } else {
@@ -643,6 +644,7 @@ router.post(
           permissions: permissionsJson,
           osUser,
           grantedBy: notif.senderName,
+          inviteId: null,
           uid: pcOwnerUid,
         });
       }

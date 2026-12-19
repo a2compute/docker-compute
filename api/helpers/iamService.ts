@@ -15,7 +15,7 @@ import fs from "fs";
 import path from "path";
 import type { IncomingMessage } from "http";
 import type { Request } from "express";
-import { Op } from "sequelize";
+import { Op, type Transaction } from "sequelize";
 import {
   ALL_PC_PERMISSIONS,
   ROLE_PERMISSION_MAP,
@@ -963,4 +963,71 @@ export async function assertResourceUnlocked(
       { status: 409 },
     );
   }
+}
+
+/**
+ * Cleans up container-scoped session credentials and resource leases for a removed member
+ * and hard-deletes the associated {@link Principal} record when it is a standalone collaborator
+ * identity (not a system owner, not linked to a registered {@link UserAccount}, and holding
+ * no remaining active {@link PcAccessGrant} rows on other containers).
+ *
+ * @param principalId - UUID of the principal whose container grant was removed.
+ * @param containerName - Canonical name of the container the principal was removed from.
+ * @param transaction - Optional Sequelize transaction to execute all deletions atomically.
+ * @returns A promise resolving to `true` if the `Principal` row itself was deleted, or `false` if preserved.
+ *
+ * @example
+ * ```ts
+ * const principalDeleted = await cleanupPrincipalAfterGrantRemoval(principalId, "dev-pc", t);
+ * ```
+ */
+export async function cleanupPrincipalAfterGrantRemoval(
+  principalId: string,
+  containerName: string,
+  transaction?: Transaction,
+): Promise<boolean> {
+  await SessionCredential.destroy({
+    where: {
+      principalId,
+      scopedContainerName: containerName,
+    },
+    transaction,
+  });
+
+  await ResourceLease.destroy({
+    where: {
+      containerName,
+      holderPrincipalId: principalId,
+    },
+    transaction,
+  });
+
+  const principal = await Principal.findByPk(principalId, { transaction });
+  if (!principal || principal.isSystemOwner) {
+    return false;
+  }
+
+  const linkedAccounts =
+    principal.uid !== null
+      ? 1
+      : await UserAccount.count({ where: { principalId }, transaction });
+  if (linkedAccounts > 0) {
+    return false;
+  }
+
+  const remainingActiveGrants = await PcAccessGrant.count({
+    where: { principalId, revokedAt: null },
+    transaction,
+  });
+  if (remainingActiveGrants > 0) {
+    return false;
+  }
+
+  // Standalone principal with no remaining active PC grants: remove all sessions, leases,
+  // legacy revoked grants, and the Principal record itself.
+  await SessionCredential.destroy({ where: { principalId }, transaction });
+  await ResourceLease.destroy({ where: { holderPrincipalId: principalId }, transaction });
+  await PcAccessGrant.destroy({ where: { principalId }, transaction });
+  await principal.destroy({ transaction });
+  return true;
 }

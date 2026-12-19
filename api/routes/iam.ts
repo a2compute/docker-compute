@@ -26,6 +26,7 @@ import {
   validateIdentifier,
   type PcRole,
 } from "../config";
+import { sequelize } from "../db";
 import {
   Container,
   PcAccessGrant,
@@ -35,6 +36,7 @@ import {
 } from "../db/models";
 import { authenticate, requirePermission } from "../middleware/auth";
 import {
+  cleanupPrincipalAfterGrantRemoval,
   createAuthChallenge,
   ensureContainerOsUser,
   generateInviteToken,
@@ -469,6 +471,7 @@ router.post(
           osUser,
           grantedBy: invite.createdBy,
           revokedAt: null,
+          inviteId: invite.id,
           ...(pcOwnerUid && !existingGrant.uid ? { uid: pcOwnerUid } : {}),
         });
       } else {
@@ -479,6 +482,7 @@ router.post(
           permissions: invite.permissions,
           osUser,
           grantedBy: invite.createdBy,
+          inviteId: invite.id,
           uid: pcOwnerUid,
         });
       }
@@ -589,6 +593,7 @@ router.get(
           permissions: parseGrantPermissions(g.permissions),
           osUser: g.osUser,
           grantedBy: g.grantedBy,
+          inviteId: g.inviteId,
           expiresAt: g.expiresAt?.toISOString() ?? null,
           createdAt: g.createdAt.toISOString(),
         };
@@ -693,6 +698,7 @@ router.post(
           osUser: resolvedOsUser,
           grantedBy: req.principal!.name,
           revokedAt: null,
+          inviteId: null,
           ...(pcOwnerUid && !existing.uid ? { uid: pcOwnerUid } : {}),
         });
       } else {
@@ -703,6 +709,7 @@ router.post(
           permissions: JSON.stringify(resolvedPerms),
           osUser: resolvedOsUser,
           grantedBy: req.principal!.name,
+          inviteId: null,
           uid: pcOwnerUid,
         });
       }
@@ -816,14 +823,15 @@ router.patch(
 /**
  * `DELETE /api/container/:identifier/access/:principalId`
  *
- * Revokes an active principal's access grant and all container-scoped session
- * credentials for the target container, then broadcasts `iam:updated`.
+ * Hard-deletes a member's `PcAccessGrant` and container-scoped sessions/leases for the
+ * target container, and deletes the associated `Principal` when it is a standalone
+ * collaborator identity with no remaining active grants, then broadcasts `iam:updated`.
  *
  * Auth: `authenticate`, `requirePermission("pc:iam:admin")`.
  * Path params:
  * - `identifier` — container name, UUID, or Docker ID.
  * - `principalId` — principal UUID.
- * Response: `200 { success: true, message: "Access revoked." }`,
+ * Response: `200 { success: true, message: string, principalDeleted: boolean }`,
  * `404 { success: false, error: string }`, or error JSON via `sendErr`.
  */
 router.delete(
@@ -836,28 +844,26 @@ router.delete(
 
     try {
       const grant = await PcAccessGrant.findOne({
-        where: { containerName, principalId, revokedAt: null },
+        where: { containerName, principalId },
       });
       if (!grant) {
         res.status(404).json({ success: false, error: "Access grant not found." });
         return;
       }
 
-      const now = new Date();
-      await grant.update({ revokedAt: now });
-      await SessionCredential.update(
-        { revokedAt: now },
-        {
-          where: {
-            principalId,
-            scopedContainerName: containerName,
-            revokedAt: null,
-          },
-        },
-      );
+      const principalDeleted = await sequelize.transaction(async (t) => {
+        await grant.destroy({ transaction: t });
+        return cleanupPrincipalAfterGrantRemoval(principalId, containerName, t);
+      });
 
       broadcast("iam:updated", { containerName, principalId });
-      res.json({ success: true, message: "Access revoked." });
+      res.json({
+        success: true,
+        message: principalDeleted
+          ? "Member and associated principal deleted."
+          : "Member deleted.",
+        principalDeleted,
+      });
     } catch (err) {
       sendErr(res, err);
     }
@@ -1003,13 +1009,15 @@ router.post(
 /**
  * `DELETE /api/container/:identifier/invites/:inviteId`
  *
- * Revokes an active invite link for the target container and broadcasts `iam:updated`.
+ * Deletes an invite link along with all `PcAccessGrant` members created from that
+ * invite, cleans up their container-scoped sessions/leases, deletes any standalone
+ * `Principal` records associated with them, and broadcasts `iam:updated`.
  *
  * Auth: `authenticate`, `requirePermission("pc:iam:admin")`.
  * Path params:
  * - `identifier` — container name, UUID, or Docker ID.
  * - `inviteId` — `PcInvite` UUID.
- * Response: `200 { success: true, message: "Invite revoked." }`,
+ * Response: `200 { success: true, message: string, deletedGrantsCount: number, deletedPrincipalsCount: number, deletedPrincipalIds: string[] }`,
  * `404 { success: false, error: string }`, or error JSON via `sendErr`.
  */
 router.delete(
@@ -1022,15 +1030,58 @@ router.delete(
 
     try {
       const invite = await PcInvite.findOne({
-        where: { id: inviteId, containerName, revokedAt: null },
+        where: { id: inviteId, containerName },
       });
       if (!invite) {
         res.status(404).json({ success: false, error: "Invite not found." });
         return;
       }
-      await invite.update({ revokedAt: new Date() });
-      broadcast("iam:updated", { containerName });
-      res.json({ success: true, message: "Invite revoked." });
+
+      const { deletedGrantsCount, deletedPrincipalIds } = await sequelize.transaction(
+        async (t) => {
+          const grants = await PcAccessGrant.findAll({
+            where: { containerName, inviteId: invite.id },
+            transaction: t,
+          });
+          const principalIds = [...new Set(grants.map((g) => g.principalId))];
+
+          if (grants.length > 0) {
+            await PcAccessGrant.destroy({
+              where: { containerName, inviteId: invite.id },
+              transaction: t,
+            });
+          }
+
+          const removedPrincipals: string[] = [];
+          for (const pid of principalIds) {
+            const deleted = await cleanupPrincipalAfterGrantRemoval(
+              pid,
+              containerName,
+              t,
+            );
+            if (deleted) removedPrincipals.push(pid);
+          }
+
+          await invite.destroy({ transaction: t });
+
+          return {
+            deletedGrantsCount: grants.length,
+            deletedPrincipalIds: removedPrincipals,
+          };
+        },
+      );
+
+      broadcast("iam:updated", { containerName, deletedPrincipalIds });
+      res.json({
+        success: true,
+        message:
+          deletedGrantsCount > 0
+            ? `Invite deleted along with ${deletedGrantsCount} member${deletedGrantsCount === 1 ? "" : "s"} and ${deletedPrincipalIds.length} principal${deletedPrincipalIds.length === 1 ? "" : "s"}.`
+            : "Invite deleted.",
+        deletedGrantsCount,
+        deletedPrincipalsCount: deletedPrincipalIds.length,
+        deletedPrincipalIds,
+      });
     } catch (err) {
       sendErr(res, err);
     }

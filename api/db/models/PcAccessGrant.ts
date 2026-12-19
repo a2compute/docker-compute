@@ -16,6 +16,8 @@ export interface PcAccessGrantAttributes {
   grantedBy: string | null;
   expiresAt: Date | null;
   revokedAt: Date | null;
+  /** Optional originating PcInvites.id when this grant was created via an invite link. */
+  inviteId: string | null;
   /** Owner UserAccount ID (`UserAccounts.id`) of the PC being granted access to. */
   uid: number | null;
   createdAt?: Date;
@@ -24,7 +26,7 @@ export interface PcAccessGrantAttributes {
 
 type PcAccessGrantCreationAttributes = Optional<
   PcAccessGrantAttributes,
-  "id" | "osUser" | "grantedBy" | "expiresAt" | "revokedAt" | "uid" | "createdAt" | "updatedAt"
+  "id" | "osUser" | "grantedBy" | "expiresAt" | "revokedAt" | "inviteId" | "uid" | "createdAt" | "updatedAt"
 >;
 
 /**
@@ -50,6 +52,7 @@ export class PcAccessGrant
   public grantedBy!: string | null;
   public expiresAt!: Date | null;
   public revokedAt!: Date | null;
+  public inviteId!: string | null;
   public uid!: number | null;
   public readonly createdAt!: Date;
   public readonly updatedAt!: Date;
@@ -109,6 +112,15 @@ PcAccessGrant.init(
       allowNull: true,
       defaultValue: null,
     },
+    /** Foreign key to PcInvites.id when this member joined via a shareable invite link. */
+    inviteId: {
+      type: DataTypes.UUID,
+      allowNull: true,
+      defaultValue: null,
+      references: { model: "PcInvites", key: "id" },
+      onDelete: "SET NULL",
+      onUpdate: "CASCADE",
+    },
     /** Foreign key to UserAccounts.id of the owner of the shared PC. */
     uid: {
       type: DataTypes.INTEGER,
@@ -124,6 +136,7 @@ PcAccessGrant.init(
     modelName: "PcAccessGrant",
     indexes: [
       { fields: ["containerName"] },
+      { fields: ["inviteId"] },
       { fields: ["uid"] },
       { unique: true, fields: ["containerName", "principalId"] },
     ],

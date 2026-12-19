@@ -347,6 +347,11 @@ export async function connect(): Promise<void> {
     await addColumnIfMissing("SessionCredentials", "isSso", "INTEGER NOT NULL DEFAULT 0");
     await addColumnIfMissing("SessionCredentials", "deviceType", "TEXT");
     await addColumnIfMissing("ApiKeys", "encryptedKey", "TEXT");
+    await addColumnIfMissing(
+      "PcAccessGrants",
+      "inviteId",
+      'TEXT REFERENCES "PcInvites"("id") ON DELETE SET NULL ON UPDATE CASCADE',
+    );
 
     for (const tbl of [
       "Principals",

@@ -23,7 +23,15 @@ process.env.A2COMPUTE_AUTH_MODE = "strict";
 
 const express = require("express");
 const { connect, sequelize } = require("../dist/db");
-const { Container, Principal } = require("../dist/db/models");
+const {
+  Container,
+  PcAccessGrant,
+  PcInvite,
+  Principal,
+  ResourceLease,
+  SessionCredential,
+  UserAccount,
+} = require("../dist/db/models");
 const {
   hashPassword,
   verifyPassword,
@@ -44,6 +52,7 @@ const readinessRouter = require("../dist/routes/readiness").default;
 const statsRouter = require("../dist/routes/stats").default;
 const filesRouter = require("../dist/routes/files").default;
 const containersRouter = require("../dist/routes/containers").default;
+const iamRouter = require("../dist/routes/iam").default;
 const workspacesRouter = require("../dist/routes/workspaces").default;
 
 /** Sends an HTTP request to the local test Express server and parses JSON if present. */
@@ -120,6 +129,7 @@ describe("api security, auth, broadcast scoping, and route guards", () => {
     const app = express();
     app.use(express.json());
     app.use("/", readinessRouter);
+    app.use("/api", iamRouter);
     app.use("/api", statsRouter);
     app.use("/api", filesRouter);
     app.use("/api", containersRouter);
@@ -403,5 +413,245 @@ describe("api security, auth, broadcast scoping, and route guards", () => {
       }),
       false,
     );
+  });
+
+  it("deletes member grant, sessions, leases, and standalone principal on DELETE /access/:principalId", async () => {
+    const granted = await httpRequest(
+      port,
+      "POST",
+      "/api/container/alice-pc/access",
+      { Authorization: `Bearer ${alice.sessionKey}` },
+      { name: "solo-member-agent", kind: "agent", role: "contributor" },
+    );
+    assert.equal(granted.status, 200);
+    const pid = granted.json.principal.id;
+    const sessionKey = granted.json.sessionKey;
+    assert.ok(pid);
+    assert.ok(sessionKey);
+
+    await ResourceLease.create({
+      containerName: "alice-pc",
+      resource: "gui",
+      holderPrincipalId: pid,
+      holderName: "solo-member-agent",
+      expiresAt: new Date(Date.now() + 60_000),
+      uid: alice.user.id,
+    });
+
+    const delRes = await httpRequest(
+      port,
+      "DELETE",
+      `/api/container/alice-pc/access/${pid}`,
+      { Authorization: `Bearer ${alice.sessionKey}` },
+    );
+    assert.equal(delRes.status, 200);
+    assert.equal(delRes.json.success, true);
+    assert.equal(delRes.json.principalDeleted, true);
+
+    assert.equal(
+      await PcAccessGrant.findOne({ where: { containerName: "alice-pc", principalId: pid } }),
+      null,
+    );
+    assert.equal(await Principal.findByPk(pid), null);
+    assert.equal(await SessionCredential.count({ where: { principalId: pid } }), 0);
+    assert.equal(await ResourceLease.count({ where: { holderPrincipalId: pid } }), 0);
+
+    const resolvedAfter = await resolvePrincipalFromHeaders({
+      headers: { authorization: `Bearer ${sessionKey}` },
+      method: "GET",
+      url: "/api/auth/whoami",
+    });
+    assert.equal(resolvedAfter, "invalid");
+  });
+
+  it("deletes invite link, all associated members, and their standalone principals on DELETE /invites/:inviteId", async () => {
+    // Create a multi-use invite link on alice-pc
+    const createdInv = await httpRequest(
+      port,
+      "POST",
+      "/api/container/alice-pc/invites",
+      { Authorization: `Bearer ${alice.sessionKey}` },
+      { kind: "user", role: "contributor", maxUses: 5, expiresInHours: 24 },
+    );
+    assert.equal(createdInv.status, 200);
+    const inviteId = createdInv.json.invite.id;
+    const inviteToken = createdInv.json.invite.token;
+
+    // Two standalone collaborators accept the invite link
+    const accept1 = await httpRequest(
+      port,
+      "POST",
+      `/api/invites/${inviteToken}/accept`,
+      {},
+      { name: "invite-guest-one", kind: "user" },
+    );
+    assert.equal(accept1.status, 200);
+    const p1Id = accept1.json.principal.id;
+    const p1Session = accept1.json.sessionKey;
+
+    const accept2 = await httpRequest(
+      port,
+      "POST",
+      `/api/invites/${inviteToken}/accept`,
+      {},
+      { name: "invite-agent-two", kind: "agent" },
+    );
+    assert.equal(accept2.status, 200);
+    const p2Id = accept2.json.principal.id;
+    const p2Session = accept2.json.sessionKey;
+
+    // A registered account (Bob) also accepts the same invite link
+    const acceptBob = await httpRequest(
+      port,
+      "POST",
+      `/api/invites/${inviteToken}/accept`,
+      { Authorization: `Bearer ${bob.sessionKey}` },
+      {},
+    );
+    assert.equal(acceptBob.status, 200);
+    assert.equal(acceptBob.json.linkedToAccount, true);
+
+    // An unrelated direct member should NOT be deleted when this invite is deleted
+    const unrelated = await httpRequest(
+      port,
+      "POST",
+      "/api/container/alice-pc/access",
+      { Authorization: `Bearer ${alice.sessionKey}` },
+      { name: "unrelated-agent", kind: "agent", role: "viewer" },
+    );
+    assert.equal(unrelated.status, 200);
+    const unrelatedPid = unrelated.json.principal.id;
+
+    // Verify all 3 invite-based grants carry inviteId
+    const linkedGrants = await PcAccessGrant.findAll({
+      where: { containerName: "alice-pc", inviteId },
+    });
+    assert.equal(linkedGrants.length, 3);
+
+    // Delete the invite link
+    const delInv = await httpRequest(
+      port,
+      "DELETE",
+      `/api/container/alice-pc/invites/${inviteId}`,
+      { Authorization: `Bearer ${alice.sessionKey}` },
+    );
+    assert.equal(delInv.status, 200);
+    assert.equal(delInv.json.success, true);
+    assert.equal(delInv.json.deletedGrantsCount, 3);
+    assert.equal(delInv.json.deletedPrincipalsCount, 2);
+
+    // Invite row is deleted
+    assert.equal(await PcInvite.findByPk(inviteId), null);
+
+    // All 3 associated grants (including Bob's grant on alice-pc) are deleted
+    assert.equal(
+      await PcAccessGrant.count({
+        where: { containerName: "alice-pc", principalId: [p1Id, p2Id, bob.user.principalId] },
+      }),
+      0,
+    );
+
+    // Both standalone principals and their sessions are deleted
+    assert.equal(await Principal.findByPk(p1Id), null);
+    assert.equal(await Principal.findByPk(p2Id), null);
+    assert.equal(
+      await resolvePrincipalFromHeaders({
+        headers: { authorization: `Bearer ${p1Session}` },
+        method: "GET",
+        url: "/api/auth/whoami",
+      }),
+      "invalid",
+    );
+    assert.equal(
+      await resolvePrincipalFromHeaders({
+        headers: { authorization: `Bearer ${p2Session}` },
+        method: "GET",
+        url: "/api/auth/whoami",
+      }),
+      "invalid",
+    );
+
+    // Registered user Bob's account, Principal, and own login session remain intact
+    assert.ok(await UserAccount.findByPk(bob.user.id));
+    assert.ok(await Principal.findByPk(bob.user.principalId));
+    const bobStillAuthed = await resolvePrincipalFromHeaders({
+      headers: { authorization: `Bearer ${bob.sessionKey}` },
+      method: "GET",
+      url: "/api/auth/whoami",
+    });
+    assert.ok(bobStillAuthed && bobStillAuthed !== "invalid");
+    assert.equal(bobStillAuthed.uid, bob.user.id);
+
+    // Unrelated direct member remains untouched
+    assert.ok(await Principal.findByPk(unrelatedPid));
+    assert.ok(
+      await PcAccessGrant.findOne({
+        where: { containerName: "alice-pc", principalId: unrelatedPid },
+      }),
+    );
+
+    // Clean up unrelated member
+    await httpRequest(
+      port,
+      "DELETE",
+      `/api/container/alice-pc/access/${unrelatedPid}`,
+      { Authorization: `Bearer ${alice.sessionKey}` },
+    );
+    assert.equal(await Principal.findByPk(unrelatedPid), null);
+  });
+
+  it("preserves standalone principal while active grants remain on another PC, then deletes on last removal", async () => {
+    await Container.create({
+      uuid: "pc-alice-uuid-2",
+      name: "alice-pc-2",
+      dockerId: "b2c3d4e5f6a1",
+      port: 6091,
+      hostname: "localhost",
+      type: "terminal",
+      uid: alice.user.id,
+      ownerPrincipalId: alice.user.principalId,
+    });
+
+    const g1 = await httpRequest(
+      port,
+      "POST",
+      "/api/container/alice-pc/access",
+      { Authorization: `Bearer ${alice.sessionKey}` },
+      { name: "multi-pc-agent", kind: "agent", role: "viewer" },
+    );
+    assert.equal(g1.status, 200);
+    const pid = g1.json.principal.id;
+
+    const g2 = await httpRequest(
+      port,
+      "POST",
+      "/api/container/alice-pc-2/access",
+      { Authorization: `Bearer ${alice.sessionKey}` },
+      { name: "multi-pc-agent", kind: "agent", role: "viewer" },
+    );
+    assert.equal(g2.status, 200);
+    assert.equal(g2.json.principal.id, pid);
+
+    // Deleting from alice-pc removes that grant, but keeps Principal while alice-pc-2 grant remains
+    const del1 = await httpRequest(
+      port,
+      "DELETE",
+      `/api/container/alice-pc/access/${pid}`,
+      { Authorization: `Bearer ${alice.sessionKey}` },
+    );
+    assert.equal(del1.status, 200);
+    assert.equal(del1.json.principalDeleted, false);
+    assert.ok(await Principal.findByPk(pid));
+
+    // Deleting from alice-pc-2 removes the last grant and deletes the Principal
+    const del2 = await httpRequest(
+      port,
+      "DELETE",
+      `/api/container/alice-pc-2/access/${pid}`,
+      { Authorization: `Bearer ${alice.sessionKey}` },
+    );
+    assert.equal(del2.status, 200);
+    assert.equal(del2.json.principalDeleted, true);
+    assert.equal(await Principal.findByPk(pid), null);
   });
 });
