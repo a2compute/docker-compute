@@ -17,13 +17,32 @@
           <nav class="lp-nav-links" aria-label="Primary">
             <a href="#features" class="lp-nav-link">Features</a>
             <a href="#architecture" class="lp-nav-link">Architecture</a>
-            <a href="#pricing" class="lp-nav-link">Pricing</a>
-            <a href="#plans" class="lp-nav-link">Plans</a>
+            <a href="#open-source" class="lp-nav-link">Open Source</a>
             <a href="/docs" class="lp-nav-link" @click.prevent="router.push('/docs')">Docs</a>
           </nav>
         </div>
 
         <div class="lp-nav-right">
+          <a
+            :href="GITHUB_URL"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="lp-nav-github"
+            aria-label="A2Compute on GitHub"
+          >
+            <svg
+              class="lp-gh-icon"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path
+                d="M12 0.5C5.37 0.5 0 5.87 0 12.5c0 5.3 3.44 9.8 8.21 11.39.6.11.82-.26.82-.58 0-.29-.01-1.05-.02-2.06-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.33-1.76-1.33-1.76-1.09-.74.08-.73.08-.73 1.2.08 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.49 1 .11-.78.42-1.3.76-1.6-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.63-5.48 5.92.43.37.81 1.1.81 2.22 0 1.61-.01 2.9-.01 3.29 0 .32.22.7.83.58C20.57 22.3 24 17.8 24 12.5 24 5.87 18.63 0.5 12 0.5z"
+              />
+            </svg>
+            <span>GitHub</span>
+          </a>
+
           <button
             v-if="authStore.authenticated"
             type="button"
@@ -55,10 +74,15 @@
     <main id="top" class="lp-main">
       <!-- Hero Section -->
       <section class="lp-hero">
-        <div class="lp-badge">
+        <a
+          :href="GITHUB_URL"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="lp-badge"
+        >
           <span class="lp-badge-dot" />
-          <span>Agent-Ready Cloud Sandboxes</span>
-        </div>
+          <span>Free &amp; Open Source · Self-Hosted</span>
+        </a>
 
         <h1 class="lp-hero-title">Computers for Agents</h1>
 
@@ -207,61 +231,55 @@
         </div>
       </section>
 
-      <!-- Section: Interactive Pricing Calculator -->
-      <section id="pricing" class="lp-section">
-        <h2 class="lp-section-title">Priced by the hour or the month</h2>
-        <LandingPricingCalc @launch="goDashboard" />
-      </section>
-
-      <!-- Section: Always on, for less (Plan Cards) -->
-      <section id="plans" class="lp-section">
-        <div class="lp-plans-head">
-          <h2 class="lp-section-title">Always on, for less</h2>
-          <p class="lp-plans-legend">
-            <span><strong>Medium</strong> 4 vCPU, 8 GB RAM</span>
-            <span><strong>Large</strong> 8 vCPU, 16 GB RAM</span>
-            <span><strong>XL</strong> 16 vCPU, 32 GB RAM</span>
+      <!-- Section: Free & Open Source -->
+      <section id="open-source" class="lp-section">
+        <div class="lp-oss-head">
+          <div class="lp-oss-heading">
+            <span class="lp-oss-eyebrow">Open Source · MIT License</span>
+            <h2 class="lp-section-title">Free &amp; open source, built to self-host</h2>
+          </div>
+          <p class="lp-oss-lead">
+            A2Compute is completely free and open source — no pricing plans, no per-hour billing,
+            and no vendor lock-in. Self-host isolated Linux desktops and terminals on your own
+            hardware with Docker and Node.js.
           </p>
         </div>
 
-        <div class="lp-plans-grid">
-          <div v-for="plan in PLANS" :key="plan.name" class="lp-plan-card">
-            <div class="lp-plan-top">
-              <span class="lp-plan-name">{{ plan.name }}</span>
-              <div class="lp-plan-price">
-                <strong>{{ plan.price }}</strong>
-                <span>/month</span>
-              </div>
-              <p class="lp-plan-lead">{{ plan.lead }}</p>
-            </div>
-
-            <ul class="lp-plan-list">
-              <li v-for="feat in plan.features" :key="feat">{{ feat }}</li>
-            </ul>
-
-            <button
-              type="button"
-              class="lp-plan-btn"
-              :class="{ featured: plan.featured }"
-              @click="goDashboard"
-            >
-              Choose {{ plan.name }}
-            </button>
+        <div class="lp-oss-grid">
+          <div v-for="pillar in OPEN_SOURCE_PILLARS" :key="pillar.title" class="lp-oss-card">
+            <h3>{{ pillar.title }}</h3>
+            <p>{{ pillar.desc }}</p>
           </div>
         </div>
 
-        <div class="lp-billing-notes">
-          <div>
-            <h4>By the hour</h4>
-            <p>Computers run from credit you add. Scale up for bursts and pay zero while stopped.</p>
+        <div class="lp-oss-bar">
+          <div class="lp-oss-cmd">
+            <span class="lp-oss-prompt">$</span>
+            <code>{{ CLONE_CMD }}</code>
           </div>
-          <div>
-            <h4>On a plan</h4>
-            <p>One monthly price keeps your always-on sandboxes ready. Change or cancel any time.</p>
-          </div>
-          <div>
-            <h4>Enterprise</h4>
-            <p>Larger fleets, private container registries, custom IAM policies, and dedicated support.</p>
+          <div class="lp-oss-bar-actions">
+            <button type="button" class="lp-btn-dark lp-btn-sm" @click="copyCloneCmd">
+              {{ copiedClone ? "Copied!" : "Copy clone command" }}
+            </button>
+            <a
+              :href="GITHUB_URL"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="lp-btn-white lp-btn-sm"
+            >
+              <svg
+                class="lp-gh-icon"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path
+                  d="M12 0.5C5.37 0.5 0 5.87 0 12.5c0 5.3 3.44 9.8 8.21 11.39.6.11.82-.26.82-.58 0-.29-.01-1.05-.02-2.06-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.33-1.76-1.33-1.76-1.09-.74.08-.73.08-.73 1.2.08 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.49 1 .11-.78.42-1.3.76-1.6-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.63-5.48 5.92.43.37.81 1.1.81 2.22 0 1.61-.01 2.9-.01 3.29 0 .32.22.7.83.58C20.57 22.3 24 17.8 24 12.5 24 5.87 18.63 0.5 12 0.5z"
+                />
+              </svg>
+              <span>View on GitHub</span>
+              <HugeiconsIcon :icon="ArrowRight01Icon" :size="13" />
+            </a>
           </div>
         </div>
       </section>
@@ -288,9 +306,27 @@
           <button type="button" @click="goDashboard">Dashboard</button>
           <button type="button" @click="router.push('/login')">Sign in</button>
           <a href="#features">Features</a>
-          <a href="#pricing">Pricing</a>
+          <a href="#open-source">Open Source</a>
+          <a
+            :href="GITHUB_URL"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="lp-footer-gh"
+          >
+            <svg
+              class="lp-gh-icon sm"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path
+                d="M12 0.5C5.37 0.5 0 5.87 0 12.5c0 5.3 3.44 9.8 8.21 11.39.6.11.82-.26.82-.58 0-.29-.01-1.05-.02-2.06-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.33-1.76-1.33-1.76-1.09-.74.08-.73.08-.73 1.2.08 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.49 1 .11-.78.42-1.3.76-1.6-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.63-5.48 5.92.43.37.81 1.1.81 2.22 0 1.61-.01 2.9-.01 3.29 0 .32.22.7.83.58C20.57 22.3 24 17.8 24 12.5 24 5.87 18.63 0.5 12 0.5z"
+              />
+            </svg>
+            <span>GitHub</span>
+          </a>
         </div>
-        <span class="lp-footer-copy">© {{ year }} A2Compute</span>
+        <span class="lp-footer-copy">© {{ year }} A2Compute · MIT Open Source</span>
       </div>
     </footer>
   </div>
@@ -301,7 +337,6 @@ import { ref } from "vue";
 import { useRouter } from "vue-router";
 import { useAuthStore } from "../stores/useAuthStore.js";
 import LandingDesktopSim from "../components/LandingDesktopSim.vue";
-import LandingPricingCalc from "../components/LandingPricingCalc.vue";
 import LandingParticleCta from "../components/LandingParticleCta.vue";
 import { HugeiconsIcon } from "@hugeicons/vue";
 import {
@@ -318,7 +353,11 @@ import a2Logo from "../assets/images/logo.png";
 const router = useRouter();
 const authStore = useAuthStore();
 
+const GITHUB_URL = "https://github.com/a2compute/docker-compute";
+const CLONE_CMD = "git clone https://github.com/a2compute/docker-compute.git";
+
 const copiedPrompt = ref(false);
+const copiedClone = ref(false);
 const year = new Date().getFullYear();
 
 const AGENT_PROMPT =
@@ -442,45 +481,18 @@ const ARCH_COLS = {
   ],
 };
 
-const PLANS = [
+const OPEN_SOURCE_PILLARS = [
   {
-    name: "Starter",
-    price: "$29",
-    lead: "1 Medium always on, or 2 Smalls",
-    featured: false,
-    features: [
-      "4 vCPU · 8 GB RAM pool",
-      "Linux Desktop & Terminal boxes",
-      "Snapshots & live noVNC takeover",
-      "Browser SSO + unlimited API keys",
-      "Collab invites & team notifications",
-    ],
+    title: "Self-hosted & free",
+    desc: "Run as many Linux desktops and terminals as your hardware supports. Zero monthly fees, zero usage limits, and full ownership of your data.",
   },
   {
-    name: "Growth",
-    price: "$99",
-    lead: "4 Mediums always on, or 2 Larges",
-    featured: true,
-    features: [
-      "16 vCPU · 32 GB RAM pool",
-      "Multi-workspace fleet management",
-      "Private virtual networks & IPv4",
-      "Full usage analytics & action history",
-      "Priority container cloning & forks",
-    ],
+    title: "Full stack on GitHub",
+    desc: "The Node.js control plane, Vue 3 web dashboard, interactive CLI, and Ubuntu Docker images are open to inspect, fork, and customize.",
   },
   {
-    name: "Scale",
-    price: "$399",
-    lead: "16 Mediums always on, or 8 Larges",
-    featured: false,
-    features: [
-      "64 vCPU · 128 GB RAM pool",
-      "Unlimited workspaces & collaborators",
-      "Scoped IAM roles & audit trails",
-      "Dedicated host placement options",
-      "Direct engineering support & SLA",
-    ],
+    title: "Built with the community",
+    desc: "Follow setup guides in the README, customize container images for your agent workflows, open issues, and contribute PRs on GitHub.",
   },
 ];
 
@@ -488,12 +500,12 @@ function goDashboard() {
   router.push(authStore.authenticated ? "/dashboard" : "/login?redirect=/dashboard");
 }
 
-async function copyAgentPrompt() {
+async function copyText(text) {
   try {
-    await navigator.clipboard.writeText(AGENT_PROMPT);
+    await navigator.clipboard.writeText(text);
   } catch {
     const ta = document.createElement("textarea");
-    ta.value = AGENT_PROMPT;
+    ta.value = text;
     ta.style.position = "fixed";
     ta.style.opacity = "0";
     document.body.appendChild(ta);
@@ -501,9 +513,21 @@ async function copyAgentPrompt() {
     document.execCommand("copy");
     document.body.removeChild(ta);
   }
+}
+
+async function copyAgentPrompt() {
+  await copyText(AGENT_PROMPT);
   copiedPrompt.value = true;
   setTimeout(() => {
     copiedPrompt.value = false;
+  }, 2200);
+}
+
+async function copyCloneCmd() {
+  await copyText(CLONE_CMD);
+  copiedClone.value = true;
+  setTimeout(() => {
+    copiedClone.value = false;
   }, 2200);
 }
 </script>
@@ -598,6 +622,35 @@ async function copyAgentPrompt() {
   gap: 12px;
 }
 
+.lp-nav-github {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 6px 10px;
+  border-radius: 6px;
+  text-decoration: none;
+  transition: color 0.14s, background 0.14s;
+}
+
+.lp-nav-github:hover {
+  color: var(--text);
+  background: var(--surface2);
+}
+
+.lp-gh-icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.lp-gh-icon.sm {
+  width: 13px;
+  height: 13px;
+}
+
 .lp-nav-signin {
   background: transparent;
   border: none;
@@ -660,6 +713,13 @@ async function copyAgentPrompt() {
   padding: 5px 12px;
   border-radius: 999px;
   margin-bottom: 22px;
+  text-decoration: none;
+  transition: border-color 0.14s, color 0.14s;
+}
+
+.lp-badge:hover {
+  border-color: var(--border2);
+  color: var(--text);
 }
 
 .lp-badge-dot {
@@ -707,6 +767,7 @@ async function copyAgentPrompt() {
   font-family: inherit;
   font-size: 13.5px;
   font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
   transition: background 0.14s;
 }
@@ -747,6 +808,11 @@ async function copyAgentPrompt() {
 .lp-btn-dark:hover {
   background: var(--surface2);
   border-color: var(--border2);
+}
+
+.lp-btn-sm {
+  padding: 8px 14px;
+  font-size: 12.5px;
 }
 
 .lp-hero-caption {
@@ -908,166 +974,116 @@ async function copyAgentPrompt() {
   color: var(--text-body);
 }
 
-/* --- Plan Cards --- */
-.lp-plans-head {
+/* --- Open Source Section --- */
+.lp-oss-head {
   display: flex;
-  align-items: baseline;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 16px;
+  gap: 24px;
   flex-wrap: wrap;
-  margin-bottom: 24px;
+  margin-bottom: 28px;
 }
 
-.lp-plans-head .lp-section-title {
-  margin: 0;
-}
-
-.lp-plans-legend {
-  margin: 0;
+.lp-oss-heading {
   display: flex;
-  gap: 16px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lp-oss-heading .lp-section-title {
+  margin: 0;
+}
+
+.lp-oss-eyebrow {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--accent);
+  letter-spacing: 0.02em;
+}
+
+.lp-oss-lead {
+  margin: 0;
+  max-width: 480px;
   font-size: var(--text-size-sm);
   line-height: var(--text-leading-sm);
   color: var(--text-body);
 }
 
-.lp-plans-legend strong {
-  color: var(--text-strong);
-  font-weight: 600;
-  margin-right: 4px;
-}
-
-.lp-plans-grid {
+.lp-oss-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
 }
 
-.lp-plan-card {
+.lp-oss-card {
   background: var(--card-bg);
   border: 1px solid var(--card-border);
   border-radius: var(--radius-card);
   padding: 24px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 10px;
   transition: border-color 0.16s;
 }
 
-.lp-plan-card:hover {
+.lp-oss-card:hover {
   border-color: var(--border2);
 }
 
-.lp-plan-top {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.lp-plan-name {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-secondary);
-}
-
-.lp-plan-price {
-  display: flex;
-  align-items: baseline;
-  gap: 4px;
-}
-
-.lp-plan-price strong {
-  font-size: 36px;
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  color: var(--text);
-  line-height: 1;
-}
-
-.lp-plan-price span {
-  font-size: 12.5px;
-  color: var(--muted);
-}
-
-.lp-plan-lead {
-  margin: 4px 0 0;
-  font-size: var(--text-size-sm);
-  line-height: var(--text-leading-sm);
-  font-weight: 500;
-  color: var(--text-heading);
-}
-
-.lp-plan-list {
-  list-style: none;
+.lp-oss-card h3 {
   margin: 0;
-  padding: 16px 0 0;
-  border-top: 1px solid var(--card-border);
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-  flex: 1;
-}
-
-.lp-plan-list li {
-  font-size: var(--text-size-sm);
-  line-height: var(--text-leading-sm);
-  color: var(--text-body);
-}
-
-.lp-plan-btn {
-  width: 100%;
-  background: var(--surface2);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  padding: 10px 14px;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background 0.14s, border-color 0.14s;
-}
-
-.lp-plan-btn:hover {
-  background: var(--surface-hover);
-  border-color: var(--border2);
-}
-
-.lp-plan-btn.featured {
-  background: #ffffff;
-  color: #0b0b0c;
-  border-color: #ffffff;
-  font-weight: 600;
-}
-
-.lp-plan-btn.featured:hover {
-  background: #e4e4e7;
-}
-
-.lp-billing-notes {
-  margin-top: 32px;
-  padding-top: 24px;
-  border-top: 1px solid var(--card-border);
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 24px;
-}
-
-.lp-billing-notes h4 {
-  margin: 0 0 6px;
-  font-size: var(--text-size-sm);
-  line-height: var(--text-leading-sm);
+  font-size: var(--text-size-base);
   font-weight: var(--heading-weight);
   letter-spacing: var(--heading-tracking);
   color: var(--text-heading);
 }
 
-.lp-billing-notes p {
+.lp-oss-card p {
   margin: 0;
   font-size: var(--text-size-sm);
   line-height: var(--text-leading-sm);
   color: var(--text-body);
+}
+
+.lp-oss-bar {
+  margin-top: 16px;
+  background: var(--bg-chrome);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-card);
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.lp-oss-cmd {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono, "IBM Plex Mono", ui-monospace, monospace);
+  font-size: 13px;
+  color: var(--text);
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.lp-oss-prompt {
+  color: var(--accent);
+  user-select: none;
+}
+
+.lp-oss-cmd code {
+  font-family: inherit;
+  white-space: nowrap;
+}
+
+.lp-oss-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 .lp-cta-wrap {
@@ -1124,6 +1140,12 @@ async function copyAgentPrompt() {
   color: var(--text);
 }
 
+.lp-footer-gh {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
 .lp-footer-copy {
   font-size: 12px;
   color: var(--text-faint);
@@ -1137,8 +1159,7 @@ async function copyAgentPrompt() {
   .lp-arch-matrix {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .lp-plans-grid,
-  .lp-billing-notes {
+  .lp-oss-grid {
     grid-template-columns: 1fr;
   }
 }
