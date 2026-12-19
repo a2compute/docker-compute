@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="ui/src/assets/images/logo.jpg" alt="A2Compute" width="110" />
+  <img src="ui/src/assets/images/logo.png" alt="A2Compute" width="110" />
 </p>
 
 <h1 align="center">A2Compute (Docker Compute)</h1>

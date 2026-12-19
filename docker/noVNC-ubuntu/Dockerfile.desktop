@@ -104,12 +104,12 @@ COPY --chmod=755 audio_server.py /audio_server.py
 COPY --chmod=755 xstartup.sh /root/.vnc/xstartup
 
 # --- Layer 7: Brand asset — crisp circular A2Compute logo (128x128) ---
-COPY assets/a2-logo.jpg /tmp/a2-logo.jpg
-RUN convert /tmp/a2-logo.jpg -resize 128x128^ -gravity center -extent 128x128 \
+COPY assets/a2-logo.png /tmp/a2-logo.png
+RUN convert /tmp/a2-logo.png -resize 128x128^ -gravity center -extent 128x128 \
         \( -size 128x128 xc:none -fill white -draw "circle 63.5,63.5 63.5,1" \) \
         -alpha off -compose CopyOpacity -composite \
         /usr/share/pixmaps/a2compute-logo.png \
-    && rm -f /tmp/a2-logo.jpg
+    && rm -f /tmp/a2-logo.png
 
 # --- Layer 8: Desktop shortcuts, dock launchers, Chrome flags, numpy & bloat strip ---
 COPY config/desktop-apps/ /tmp/desktop-apps/

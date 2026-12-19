@@ -31,7 +31,7 @@
 <script setup>
 import { computed, ref, watch } from "vue";
 import { pickPaletteColor, resolveAvatarUrl } from "../helpers/utils.js";
-import a2Logo from "../assets/images/logo.jpg";
+import a2Logo from "../assets/images/logo.png";
 
 const props = defineProps({
   notification: { type: Object, required: true },

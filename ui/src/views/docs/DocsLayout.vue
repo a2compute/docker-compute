@@ -260,7 +260,7 @@ import {
   ThumbsUpIcon,
   Tick01Icon,
 } from "@hugeicons/core-free-icons";
-import a2Logo from "../../assets/images/logo.jpg";
+import a2Logo from "../../assets/images/logo.png";
 import { useAuthStore } from "../../stores/useAuthStore.js";
 import DocsSidebar from "./DocsSidebar.vue";
 import DocsToc from "./DocsToc.vue";

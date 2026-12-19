@@ -313,7 +313,7 @@ import {
   FlashIcon,
   SparklesIcon,
 } from "@hugeicons/core-free-icons";
-import a2Logo from "../assets/images/logo.jpg";
+import a2Logo from "../assets/images/logo.png";
 
 const router = useRouter();
 const authStore = useAuthStore();

@@ -352,7 +352,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useAuthStore } from "../stores/useAuthStore.js";
 import AuthField from "../components/AuthField.vue";
-import a2Logo from "../assets/images/logo.jpg";
+import a2Logo from "../assets/images/logo.png";
 import { HugeiconsIcon } from "@hugeicons/vue";
 import {
   ArrowRight01Icon,

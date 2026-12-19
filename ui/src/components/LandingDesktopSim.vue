@@ -424,7 +424,7 @@ import {
   Refresh01Icon,
   TerminalIcon,
 } from "@hugeicons/core-free-icons";
-import a2Logo from "../assets/images/logo.jpg";
+import a2Logo from "../assets/images/logo.png";
 
 const emit = defineEmits(["launch"]);
 
