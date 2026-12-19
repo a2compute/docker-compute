@@ -8,6 +8,7 @@
  *   a2compute config --url <API_URL> --ui-url <UI_URL>       # set both URLs
  *   a2compute config --clear-url                             # reset API URL to default
  *   a2compute config --clear-ui-url                          # reset UI URL to default
+ *   a2compute config --reset                                 # reset entire config to defaults
  */
 
 "use strict";
@@ -16,7 +17,7 @@ const fs = require("fs");
 const path = require("path");
 const os = require("os");
 const { getFlag } = require("../lib/flags");
-const { chalk, printSuccess, printKeyValue } = require("../lib/ui");
+const { chalk, printSuccess, printInfo, printKeyValue } = require("../lib/ui");
 const {
   DEFAULT_API_URL,
   DEFAULT_UI_URL,
@@ -112,7 +113,7 @@ function printExportHints(vars) {
 /**
  * Views, updates, or clears A2Compute CLI configuration and stored authentication credentials (`a2compute config`).
  *
- * @param {Record<string, string | boolean | string[]>} flags - Parsed CLI flags (`--sso`, `--url`, `--ui-url`, `--apikey`, `--username`, `--pkey`, `--name`, `--session-key`, `--privkey`, `--clear-url`, `--clear-ui-url`, `--clear-apikey`, `--clear-auth`).
+ * @param {Record<string, string | boolean | string[]>} flags - Parsed CLI flags (`--sso`, `--url`, `--ui-url`, `--apikey`, `--username`, `--pkey`, `--name`, `--session-key`, `--privkey`, `--clear-url`, `--clear-ui-url`, `--clear-apikey`, `--clear-auth`, `--reset`).
  * @returns {Promise<void>} Resolves once configuration has been displayed or updated.
  * @example
  * ```js
@@ -138,6 +139,37 @@ async function cmdConfig(flags) {
   const clearAuth = getFlag(flags, "clear-auth");
   const clearApiKey =
     getFlag(flags, "clear-apikey") || getFlag(flags, "clear-api-key");
+  const resetAll = getFlag(flags, "reset");
+
+  if (resetAll) {
+    try {
+      fs.rmSync(CONFIG_PATH, { force: true });
+    } catch {
+      writeConfigFile({});
+    }
+    console.log("");
+    printSuccess(`Reset all configuration to defaults (${chalk.cyan(CONFIG_PATH)})`);
+    console.log(
+      `    ${chalk.dim("API URL:")} ${chalk.cyan(DEFAULT_API_URL)}\n    ${chalk.dim("UI URL: ")} ${chalk.cyan(DEFAULT_UI_URL)}\n`,
+    );
+    const activeEnv = [
+      "A2COMPUTE_API_URL",
+      "A2COMPUTE_UI_URL",
+      "A2COMPUTE_API_KEY",
+      "A2COMPUTE_SESSION_KEY",
+      "A2COMPUTE_SSO_TOKEN",
+      "A2COMPUTE_NAME",
+      "A2COMPUTE_USERNAME",
+      "A2COMPUTE_PUBLIC_KEY",
+      "A2COMPUTE_PRIVATE_KEY_PATH",
+    ].filter((k) => Boolean(process.env[k]));
+    if (activeEnv.length > 0) {
+      printInfo(
+        `Shell environment variable(s) still active and will take precedence until unset: ${chalk.cyan(activeEnv.join(", "))}\n`,
+      );
+    }
+    return;
+  }
 
   if (clearApiKey) {
     const cfg = readConfigFile();
