@@ -6,9 +6,9 @@ Shared internal library used by both the CLI and the root `package.json` scripts
 
 | File | Purpose |
 |------|---------|
-| `process-manager.js` | Start, stop, and query the API and UI as background processes. Writes PID files, waits for HTTP readiness, handles graceful shutdown. Cross-platform (Windows uses `taskkill`, Unix uses SIGTERM → SIGKILL). |
+| `process-manager.js` | Start, stop, and query the API and UI as background processes. Writes PID files, waits for HTTP readiness, reports resolved URLs + their source (`env`/`config`/`default`), and handles graceful shutdown. Cross-platform (Windows uses `taskkill`, Unix uses SIGTERM → SIGKILL). |
 | `api-client.js` | Minimal HTTP/HTTPS client using Node's built-in `http`/`https` modules, with automatic API key, session, SSO, and Ed25519 auth headers. |
-| `config.js` | Shared constants (default ports, API URL resolution, command defaults). |
+| `config.js` | Shared constants (`DEFAULT_API_URL`, `DEFAULT_UI_URL`, `API_URL`, `UI_URL`, `normalizeUrl`, command defaults) with `env > ~/.a2compute/config.json > localhost default` precedence. |
 | `paths.js` | Resolves absolute paths for the workspace root, PID files, and log directory. |
 | `index.js` | Re-exports `config`, `apiClient`, `paths`, and `processManager` as the public API. |
 
@@ -19,7 +19,7 @@ const { processManager } = require('a2compute-core');
 
 await processManager.startServices();   // starts API + UI in background
 await processManager.stopServices();    // graceful shutdown
-const status = await processManager.getStatus();  // { api: { running, pid, url }, ui: { ... } }
+const status = await processManager.getStatus();  // { api: { running, pid, url, urlSource }, ui: { ... } }
 ```
 
 ## Ports

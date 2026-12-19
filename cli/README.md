@@ -14,7 +14,9 @@ The `a2compute` command-line tool. Talks to the vncAPI over HTTP/WebSocket and e
 ```
 a2compute app start / stop / restart / status   Service lifecycle
 a2compute logs api / ui                          Live log tailing
-a2compute config --url <url>                     Set API endpoint
+a2compute config --url <url> --ui-url <url>      Set API and/or dashboard UI URL
+a2compute config --clear-url / --clear-ui-url    Reset API or UI URL to default
+a2compute config --reset                         Reset all saved config to defaults
 
 a2compute create   --name --type --password …   Create container(s)
 a2compute list                                   List all containers
@@ -42,11 +44,22 @@ a2compute health / port-ready / ready / history  Status probes & activity log
 
 ## Configuration
 
-API URL is read from `~/.a2compute/config.json`. Set it once with:
+API and UI URLs (plus credentials) are stored in `~/.a2compute/config.json` and read automatically by the CLI, API, and UI dashboard.
 
 ```bash
-a2compute config --url http://<host>:3813
+# Point CLI + UI at custom/tunneled endpoints (used verbatim — no ports appended)
+a2compute config --url https://api.example.com --ui-url https://app.example.com
+
+# Inspect active values (env overrides are labeled "(from env ...)")
+a2compute config
+
+# Clear individual URLs or reset all saved configuration back to defaults
+a2compute config --clear-url
+a2compute config --clear-ui-url
+a2compute config --reset
 ```
+
+Precedence: shell environment variables (`A2COMPUTE_API_URL`, `A2COMPUTE_UI_URL`, etc.) > `~/.a2compute/config.json` > built-in defaults (`http://localhost:3813` and `http://localhost:3737`). If a shell environment variable is still set when clearing or resetting, the CLI prints the exact command to unset it.
 
 The `app` and `logs` commands bypass the API and work locally without a configured URL.
 

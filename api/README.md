@@ -7,7 +7,7 @@ The vncAPI backend. A TypeScript Express.js HTTP + WebSocket server that manages
 - Create, start, stop, pause, restart, clone, and delete Docker containers via shell-free argument-array execution (`helpers/dockerCli.ts`)
 - Enforce authentication, RBAC permissions (11 per-PC scopes), per-account workspace/fleet isolation, and Ed25519/API-key/session/SSO credentials (`middleware/auth.ts`, `helpers/iamService.ts`, `helpers/accountService.ts`)
 - Persist containers, workspaces, accounts, IAM grants, snapshots, schedules, shared folders, locks, and notifications in SQLite (Sequelize ORM — 17 models)
-- Serve an authenticated, principal-scoped WebSocket event stream (`/api/events`) and `pc:exec`-gated terminal proxy (`/api/container/:id/ssh`)
+- Serve an authenticated, principal-scoped WebSocket event stream (`/api/events`), `pc:exec`-gated terminal proxy (`/api/container/:id/ssh`), and `pc:view`-gated desktop noVNC (`/api/container/:id/vnc`) and audio (`/api/container/:id/audio`) WebSocket proxies
 - Expose GUI automation endpoints (`/api/v1/computers/:id/*`), container stats/SSE log streaming, Restic snapshots, cron task scheduling, and file transfers
 - Reconcile stale DB records against Docker on startup (`helpers/containerReconciler.ts`)
 
@@ -41,7 +41,7 @@ api/
 │   └── models/             17 Sequelize models + associations
 ├── ws/
 │   ├── broadcast.ts        Principal- and permission-scoped real-time event fan-out
-│   └── proxy.ts            Authenticated WebSocket upgrade handler (events + SSH proxy)
+│   └── proxy.ts            Authenticated WebSocket upgrade handler (events, SSH, VNC & audio proxies)
 └── test/                   Unit & integration security test suite (see test/README.md)
 ```
 

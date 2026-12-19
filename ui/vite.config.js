@@ -88,8 +88,21 @@ function resolveAllowedHosts() {
 }
 
 /**
+ * Reads runtime API and UI URLs for static production builds from explicit build-time
+ * environment variables only (never bakes a developer's local `~/.a2compute/config.json`).
+ *
+ * @returns {{ apiUrl: string | null, uiUrl: string | null }} Build-time runtime URLs.
+ */
+function readBuildTimeRuntimeConfig() {
+  return {
+    apiUrl: normalizeUrl(process.env.A2COMPUTE_API_URL) || null,
+    uiUrl: normalizeUrl(process.env.A2COMPUTE_UI_URL) || null,
+  };
+}
+
+/**
  * Vite plugin that exposes live `~/.a2compute/config.json` URLs at `/a2compute-config.json`
- * in dev/preview servers (re-read on every request) and emits the file during production builds.
+ * in dev/preview servers (re-read on every request) and emits build-time defaults during production builds.
  *
  * @returns {import("vite").Plugin} Configured Vite plugin instance.
  */
@@ -119,7 +132,7 @@ function a2computeRuntimeConfigPlugin() {
       this.emitFile({
         type: "asset",
         fileName: "a2compute-config.json",
-        source: JSON.stringify(readA2ComputeRuntimeConfig(), null, 2) + "\n",
+        source: JSON.stringify(readBuildTimeRuntimeConfig(), null, 2) + "\n",
       });
     },
   };

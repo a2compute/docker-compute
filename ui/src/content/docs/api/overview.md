@@ -139,14 +139,16 @@ All failed requests return JSON with `success: false` and a descriptive `error` 
 ```
 :::
 
-## Real-Time WebSocket Events & Terminal Proxy
+## Real-Time WebSocket Events & Container Stream Proxies
 
-A2Compute exposes two authenticated WebSocket endpoints:
+A2Compute exposes four authenticated WebSocket endpoints on the API server so every real-time stream works over both localhost and HTTPS reverse proxies / tunnels without exposing raw container ports:
 
 - **`ws://localhost:3813/api/events`** — Live fleet event stream.
 - **`ws://localhost:3813/api/container/:identifier/ssh`** — Interactive container terminal proxy to `ttyd` (uses WebSocket subprotocol `tty`, requires `pc:exec`).
+- **`ws://localhost:3813/api/container/:identifier/vnc`** — Live desktop noVNC RFB WebSocket proxy (requires `pc:view`).
+- **`ws://localhost:3813/api/container/:identifier/audio`** — Live container PCM audio stream proxy (requires `pc:view`).
 
-Both endpoints enforce authentication during the HTTP upgrade handshake via `?token=` query parameter or `Authorization` / `x-api-key` headers. When authentication is enforced, missing or invalid credentials are rejected with `401 Unauthorized`, and `/api/container/:identifier/ssh` rejects callers lacking `pc:exec` with `403 Forbidden`.
+All WebSocket endpoints enforce authentication during the HTTP upgrade handshake via `?token=` query parameter or `Authorization` / `x-api-key` headers. When authentication is enforced, missing or invalid credentials are rejected with `401 Unauthorized`, and callers lacking the required per-PC permission (`pc:exec` or `pc:view`) are rejected with `403 Forbidden`.
 
 ### Event Delivery Scoping (`/api/events`)
 

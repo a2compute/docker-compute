@@ -24,12 +24,16 @@ Run `a2compute login --sso` (or `a2compute config --sso`) to authorize your term
 
 ```bash title="Browser SSO Login"
 a2compute login --sso --name "Work Laptop CLI"
+
+# With custom/tunneled API and UI URLs (used verbatim — :3737 is never appended)
+a2compute config --url https://api.example.com --ui-url https://app.example.com
+a2compute login --sso
 ```
 
 ### How the SSO Flow Works
 
-1. The CLI creates a short-lived authorization request via `POST /api/auth/sso/start`, sending your device OS (`windows`, `mac`, `linux`, etc.) and optional session name.
-2. Your browser opens `/sso/approve?code=<requestId>`. If you are not logged in yet, you are redirected to `/login` and automatically returned to the approval page after signing in.
+1. The CLI creates a short-lived authorization request via `POST /api/auth/sso/start`, sending your device OS (`windows`, `mac`, `linux`, etc.), optional session name, and configured `--ui-url` (if set).
+2. Your browser opens `<UI_URL>/sso/approve?code=<requestId>` (using your configured `--ui-url` verbatim, or `http://localhost:3737` by default). If you are not logged in yet, you are redirected to `/login` and automatically returned to the approval page after signing in.
 3. While waiting, the terminal displays a progress indicator and polls `GET /api/auth/sso/poll/:requestId`.
 4. Once you click **Approve Sign-On**, the API issues a long-lived SSO token (1 year) and saves it to your CLI config.
 

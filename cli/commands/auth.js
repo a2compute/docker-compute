@@ -284,7 +284,10 @@ async function cmdLoginSso(flags) {
 
   cfg = readConfigFile();
   const hadSavedApiKey = Boolean(cfg.apiKey);
-  cfg.url = baseUrl;
+  if (urlFlag) {
+    const clean = normalizeUrl(urlFlag);
+    if (clean) cfg.url = clean;
+  }
   cfg.ssoToken = pollResult.token;
   cfg.ssoSessionName = pollResult.sessionName || sessionName;
   if (pollResult.sessionId) cfg.ssoSessionId = pollResult.sessionId;
@@ -378,7 +381,10 @@ async function cmdLogin(flags) {
   }
 
   cfg = readConfigFile();
-  cfg.url = baseUrl;
+  if (urlFlag) {
+    const clean = normalizeUrl(urlFlag);
+    if (clean) cfg.url = clean;
+  }
   cfg.sessionKey = data.sessionKey;
   cfg.username = data.user?.username || identifier;
   cfg.agentName = cfg.username;

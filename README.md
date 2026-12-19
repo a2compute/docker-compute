@@ -39,7 +39,7 @@ A2Compute spins up browser-accessible Ubuntu desktops and headless terminal boxe
 - **Snapshots & cloning**: Checkpoint container filesystems with Restic (manual + automatic daily backups), roll back safely, and clone configured environments.
 - **Multi-agent IAM & collaboration**: Share PCs with teammates or subagents using 4 RBAC roles (11 granular scopes), one-time invite links, advisory resource locks, and real-time notifications.
 - **Private networks, shares & cron schedules**: Connect containers across isolated Docker networks, mount persistent shared folders, and schedule cron/interval tasks with automatic start and shutdown.
-- **Hardened & tested**: Shell-free Docker execution (`execFile`/`spawn` argument arrays), authenticated HTTP/SSE/WebSocket endpoints, scoped event broadcasts, strict TypeScript API, ESLint, and 56 automated tests across all 4 workspaces.
+- **Hardened & tested**: Shell-free Docker execution (`execFile`/`spawn` argument arrays), authenticated HTTP/SSE/WebSocket endpoints (including proxied VNC and audio streams), scoped event broadcasts, strict TypeScript API, ESLint, and 64 automated tests across all 4 workspaces.
 
 ## Requirements
 

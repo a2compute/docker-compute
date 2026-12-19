@@ -65,11 +65,12 @@ a2compute apikey revoke --id <key-uuid>
 
 ## Configuration (`a2compute config`)
 
-Settings are stored in `~/.a2compute/config.json`.
+Settings are stored in `~/.a2compute/config.json` and read automatically by the CLI, API, and UI dashboard.
 
 | Flag | Type | Description |
 | --- | --- | --- |
-| `--url` | `str` | Base URL of the running A2Compute API (default: `http://localhost:3813`) |
+| `--url` | `str` | Base URL of the running A2Compute API (used verbatim; default: `http://localhost:3813`) |
+| `--ui-url` | `str` | Base URL of the A2Compute web dashboard UI (used verbatim for SSO and Vite `allowedHosts`; default: `http://localhost:3737`) |
 | `--apikey` | `str` | Personal API key (`a2c_pk_...`) generated from the Profile page |
 | `--username` | `str` | Username for authentication |
 | `--pkey` | `str` | Ed25519 public key PEM string or path |
@@ -77,14 +78,33 @@ Settings are stored in `~/.a2compute/config.json`.
 | `--name` | `str` | Agent/session display name recorded in activity history |
 | `--session-key` | `str` | Collaborator session credential token |
 | `--privkey` | `str` | Path to Ed25519 private key PEM file |
+| `--clear-url` | `flag` | Reset the saved API URL back to `http://localhost:3813` |
+| `--clear-ui-url` | `flag` | Reset the saved UI URL back to `http://localhost:3737` |
 | `--clear-apikey` | `flag` | Clear saved API key (automatically falls back to SSO token if present) |
 | `--clear-auth` | `flag` | Clear all stored authentication credentials |
+| `--reset` | `flag` | Reset all saved configuration (URLs, identity, and credentials) back to defaults |
 
 ```bash title="Common Config Commands"
-a2compute config --url http://localhost:3813
+# Inspect active configuration (env overrides are tagged with "(from env ...)")
+a2compute config
+
+# Point CLI + UI at custom or tunneled endpoints (no port is appended)
+a2compute config --url https://api.example.com --ui-url https://app.example.com
+
+# Save or clear an API key
 a2compute config --apikey a2c_pk_your_api_key_here
 a2compute config --clear-apikey
+
+# Reset individual URLs or wipe all saved settings back to localhost defaults
+a2compute config --clear-url
+a2compute config --clear-ui-url
+a2compute config --reset
 ```
+
+:::info Live UI Runtime Config & Environment Precedence
+- **Live UI updates**: The dashboard fetches `/a2compute-config.json` before mounting (`Cache-Control: no-store`), backed live by `A2COMPUTE_API_URL` / `A2COMPUTE_UI_URL` and `~/.a2compute/config.json`. Updating `--url` takes effect on page refresh without rebuilding the UI; restart the app (`a2compute app restart`) after changing `--ui-url` so Vite updates `server.allowedHosts`.
+- **Environment precedence**: Shell environment variables (`A2COMPUTE_API_URL`, `A2COMPUTE_UI_URL`, `A2COMPUTE_API_KEY`, etc.) override `~/.a2compute/config.json`. Both `a2compute config` and `a2compute app status` label env-sourced values with `(from env ...)`, and `--clear-url` / `--clear-ui-url` / `--reset` print exact unset commands if a shell variable is still active.
+:::
 
 ## Readiness & Health Probes
 

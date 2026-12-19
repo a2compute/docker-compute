@@ -100,7 +100,7 @@ async function cmdAppStatus() {
 /**
  * Pretty-prints formatted status lines for both the API and UI services.
  *
- * @param {{ api: { running: boolean, pid: number | null, url: string }, ui: { running: boolean, pid: number | null, url: string } }} status - Service status object returned by `processManager`.
+ * @param {{ api: { running: boolean, pid: number | null, url: string, urlSource?: string }, ui: { running: boolean, pid: number | null, url: string, urlSource?: string } }} status - Service status object returned by `processManager`.
  */
 function _printStatus(status) {
   const apiTag = status.api.running
@@ -109,11 +109,23 @@ function _printStatus(status) {
   const uiTag = status.ui.running
     ? chalk.green("● running")
     : chalk.gray("○ stopped");
+  const apiEnvTag =
+    status.api.urlSource === "env"
+      ? chalk.yellow(" (from env A2COMPUTE_API_URL)")
+      : "";
+  const uiEnvTag =
+    status.ui.urlSource === "env"
+      ? chalk.yellow(" (from env A2COMPUTE_UI_URL)")
+      : "";
   const apiPid = status.api.pid ? chalk.dim(`  (PID ${status.api.pid})`) : "";
   const uiPid = status.ui.pid ? chalk.dim(`  (PID ${status.ui.pid})`) : "";
 
-  console.log(`  ${chalk.bold("API")}  ${apiTag}  ${chalk.cyan(status.api.url)}${apiPid}`);
-  console.log(`  ${chalk.bold("UI ")}  ${uiTag}  ${chalk.cyan(status.ui.url)}${uiPid}`);
+  console.log(
+    `  ${chalk.bold("API")}  ${apiTag}  ${chalk.cyan(status.api.url)}${apiEnvTag}${apiPid}`,
+  );
+  console.log(
+    `  ${chalk.bold("UI ")}  ${uiTag}  ${chalk.cyan(status.ui.url)}${uiEnvTag}${uiPid}`,
+  );
 }
 
 /** Dispatch map for subcommands. */
