@@ -109,36 +109,59 @@ function sleep(ms) {
 }
 
 /**
- * Polls an HTTP URL until it responds with any status code or the timeout elapses.
+ * Polls an HTTP URL until it responds with any status code, the target process
+ * exits, or the timeout elapses.
  *
  * @param {string} url - HTTP URL to probe for readiness.
  * @param {number} [timeoutMs=20000] - Maximum time in milliseconds to keep polling.
- * @returns {Promise<boolean>} Resolves to true when the server responds, or false on timeout.
+ * @param {number | null} [pid=null] - Optional PID to monitor; stops polling early if the process exits.
+ * @returns {Promise<boolean>} Resolves to true when the server responds, or false on timeout/exit.
  */
-function waitForHttp(url, timeoutMs = 20000) {
+function waitForHttp(url, timeoutMs = 20000, pid = null) {
   return new Promise((resolve) => {
     const deadline = Date.now() + timeoutMs;
+    let done = false;
+    let retryTimer = null;
+
+    function finish(result) {
+      if (done) return;
+      done = true;
+      if (retryTimer) clearTimeout(retryTimer);
+      resolve(result);
+    }
 
     /**
-     * Executes a single HTTP GET probe and schedules a retry if not yet reachable.
+     * Executes a single HTTP GET probe and schedules a single retry if not yet reachable.
      */
     function attempt() {
-      if (Date.now() > deadline) {
-        resolve(false);
+      if (done) return;
+      if ((pid !== null && !isAlive(pid)) || Date.now() > deadline) {
+        finish(false);
         return;
+      }
+
+      let attemptSettled = false;
+      function scheduleRetry() {
+        if (done || attemptSettled) return;
+        attemptSettled = true;
+        if ((pid !== null && !isAlive(pid)) || Date.now() > deadline) {
+          finish(false);
+          return;
+        }
+        retryTimer = setTimeout(attempt, 500);
       }
 
       const req = http.get(url, (res) => {
         res.resume();
-        resolve(true);
+        finish(true);
       });
 
-      req.setTimeout(1000, () => {
+      req.setTimeout(3000, () => {
         req.destroy();
-        setTimeout(attempt, 500);
+        scheduleRetry();
       });
 
-      req.on("error", () => setTimeout(attempt, 500));
+      req.on("error", () => scheduleRetry());
     }
 
     attempt();
@@ -235,7 +258,7 @@ async function startServices() {
     const viteBin = path.join(path.dirname(vitePkgJson), "bin", "vite.js");
     uiPid = spawnDetached(
       "node",
-      [viteBin, "--port", String(UI_PORT), "--host", "0.0.0.0"],
+      [viteBin, "--port", String(UI_PORT), "--host", "--strictPort"],
       { cwd: uiDir, logFile: uiLogFile },
     );
     fs.writeFileSync(PID_FILE_UI, String(uiPid));
@@ -248,9 +271,37 @@ async function startServices() {
   const [apiReady, uiReady] = await Promise.all([
     existing.api.running
       ? Promise.resolve(true)
-      : waitForHttp(`${API_URL}/health`),
-    existing.ui.running ? Promise.resolve(true) : waitForHttp(UI_URL),
+      : waitForHttp(`${API_URL}/health`, 20000, apiPid),
+    existing.ui.running
+      ? Promise.resolve(true)
+      : waitForHttp(UI_URL, 20000, uiPid),
   ]);
+
+  if (!apiReady && apiPid) {
+    if (!isAlive(apiPid)) {
+      try {
+        fs.unlinkSync(PID_FILE_API);
+      } catch {}
+      apiPid = null;
+    } else {
+      console.warn(
+        `  API  process (PID ${apiPid}) is alive but did not respond at ${API_URL}/health — check ${apiLogFile} or port ${API_PORT} conflicts.`,
+      );
+    }
+  }
+
+  if (!uiReady && uiPid) {
+    if (!isAlive(uiPid)) {
+      try {
+        fs.unlinkSync(PID_FILE_UI);
+      } catch {}
+      uiPid = null;
+    } else {
+      console.warn(
+        `  UI   process (PID ${uiPid}) is alive but did not respond at ${UI_URL} — check ${uiLogFile} or port ${UI_PORT} conflicts.`,
+      );
+    }
+  }
 
   return {
     api: { running: apiReady, pid: apiPid, url: API_URL, logFile: apiLogFile },

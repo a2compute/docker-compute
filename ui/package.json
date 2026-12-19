@@ -9,7 +9,7 @@
   },
   "type": "module",
   "scripts": {
-    "dev": "vite --port 3737 --host 0.0.0.0",
+    "dev": "vite --port 3737 --host",
     "build": "vite build",
     "preview": "vite preview",
     "test": "node --test test/*.test.mjs"
