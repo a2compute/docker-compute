@@ -73,6 +73,7 @@
             :hostname="agent.hostname"
             :port="agent.port"
             :password="agent.password"
+            :container-name="agent.containerId || agent.name"
           />
           <div v-else class="usage-vnc-placeholder">
             <HugeiconsIcon :icon="ComputerIcon" :size="32" color="#3f3f46" />

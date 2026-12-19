@@ -212,8 +212,12 @@ import {
   nextTick,
 } from "vue";
 import BootingSpinner from "./BootingSpinner.vue";
-import { resolveApiBase } from "../helpers/utils.js";
-import { apiFetch, authHeaders } from "../helpers/fleetApi.js";
+import { resolveApiBase, resolveWsBase } from "../helpers/utils.js";
+import {
+  apiFetch,
+  authHeaders,
+  getBrowserSessionToken,
+} from "../helpers/fleetApi.js";
 import { useToastStore } from "../stores/useToastStore.js";
 import { useConfirm } from "../helpers/useConfirm.js";
 import { HugeiconsIcon } from "@hugeicons/vue";
@@ -352,15 +356,13 @@ const statusLabel = computed(() => {
 });
 
 const wsUrl = computed(() => {
-  console.log(
-    "[wsUrl] hostname:",
-    props.hostname,
-    "port:",
-    props.port,
-    "wsPath:",
-    props.wsPath,
-  );
   if (props.wsPath) return props.wsPath;
+  const identifier = props.containerName || props.name;
+  if (identifier) {
+    const token = getBrowserSessionToken();
+    const qs = token ? `?token=${encodeURIComponent(token)}` : "";
+    return `${resolveWsBase(props.hostname)}/api/container/${encodeURIComponent(identifier)}/vnc${qs}`;
+  }
   return `ws://${effectiveHost.value}:${props.port}/websockify`;
 });
 
@@ -490,7 +492,14 @@ function startAudio() {
   gainNode.connect(audioCtx.destination);
   nextAudioTime = audioCtx.currentTime;
 
-  audioWs = new WebSocket(`ws://${effectiveHost.value}:${props.audioPort}`);
+  const identifier = props.containerName || props.name;
+  const token = getBrowserSessionToken();
+  const qs = token ? `?token=${encodeURIComponent(token)}` : "";
+  const audioUrl = identifier
+    ? `${resolveWsBase(props.hostname)}/api/container/${encodeURIComponent(identifier)}/audio${qs}`
+    : `ws://${effectiveHost.value}:${props.audioPort}`;
+
+  audioWs = new WebSocket(audioUrl);
   audioWs.binaryType = "arraybuffer";
   audioWs.onmessage = ({ data }) => {
     if (!audioCtx || !gainNode) return;

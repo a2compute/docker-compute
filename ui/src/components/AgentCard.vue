@@ -12,6 +12,7 @@
             :hostname="agent.hostname"
             :port="agent.port"
             :password="agent.password"
+            :container-name="agent.containerId || agent.name"
             @give-up="gaveUp = true"
           />
           <div class="card-overlay" :class="{ visible: isHovering }">

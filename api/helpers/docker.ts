@@ -524,3 +524,53 @@ export function getContainerTermPort(identifier: string): Promise<number> {
     return port;
   });
 }
+
+/**
+ * Looks up the host-mapped noVNC (`websockify`, container port `6080/tcp`) TCP port for a container
+ * via `docker inspect`.
+ *
+ * @param identifier - Container name or short Docker ID to inspect.
+ * @returns A promise resolving to the integer host port number mapped to `6080/tcp`.
+ *
+ * @example
+ * ```ts
+ * const vncPort = await getContainerVncPort("dev-pc");
+ * ```
+ */
+export function getContainerVncPort(identifier: string): Promise<number> {
+  return dockerRun([
+    "inspect",
+    "--format",
+    '{{(index (index .NetworkSettings.Ports "6080/tcp") 0).HostPort}}',
+    identifier,
+  ]).then((out) => {
+    const port = parseInt(out, 10);
+    if (isNaN(port)) throw new Error("Container VNC port is not mapped");
+    return port;
+  });
+}
+
+/**
+ * Looks up the host-mapped audio streaming (container port `5050/tcp`) TCP port for a container
+ * via `docker inspect`.
+ *
+ * @param identifier - Container name or short Docker ID to inspect.
+ * @returns A promise resolving to the integer host port number mapped to `5050/tcp`.
+ *
+ * @example
+ * ```ts
+ * const audioPort = await getContainerAudioPort("dev-pc");
+ * ```
+ */
+export function getContainerAudioPort(identifier: string): Promise<number> {
+  return dockerRun([
+    "inspect",
+    "--format",
+    '{{(index (index .NetworkSettings.Ports "5050/tcp") 0).HostPort}}',
+    identifier,
+  ]).then((out) => {
+    const port = parseInt(out, 10);
+    if (isNaN(port)) throw new Error("Container audio port is not mapped");
+    return port;
+  });
+}

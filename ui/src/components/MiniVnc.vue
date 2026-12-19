@@ -13,12 +13,12 @@
 <script setup>
 // Read-only VNC thumbnail for fleet cards.
 // Manages its own noVNC connection with auto-reconnect.
-// Props: hostname, port, password
+// Props: hostname, port, password, containerName
 
 import { ref, onMounted, onBeforeUnmount, computed, watch } from "vue";
 import BootingSpinner from "./BootingSpinner.vue";
-import { resolveApiBase } from "../helpers/utils.js";
-import { apiFetch } from "../helpers/fleetApi.js";
+import { resolveApiBase, resolveWsBase } from "../helpers/utils.js";
+import { apiFetch, getBrowserSessionToken } from "../helpers/fleetApi.js";
 
 let RFB = null;
 
@@ -26,6 +26,7 @@ const props = defineProps({
   hostname: { type: String, required: true },
   port: { type: Number, default: 0 },
   password: { type: String, default: "" },
+  containerName: { type: String, default: "" },
 });
 
 const emit = defineEmits(["give-up"]);
@@ -47,10 +48,14 @@ function shouldStream() {
   return isMounted && isPageVisible && isInViewport;
 }
 
-const wsUrl = computed(
-  () =>
-    `ws://${props.hostname || window.location.hostname}:${props.port}/websockify`,
-);
+const wsUrl = computed(() => {
+  if (props.containerName) {
+    const token = getBrowserSessionToken();
+    const qs = token ? `?token=${encodeURIComponent(token)}` : "";
+    return `${resolveWsBase(props.hostname)}/api/container/${encodeURIComponent(props.containerName)}/vnc${qs}`;
+  }
+  return `ws://${props.hostname || window.location.hostname}:${props.port}/websockify`;
+});
 
 async function loadRFB() {
   if (!RFB) {
