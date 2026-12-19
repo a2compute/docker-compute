@@ -1,7 +1,9 @@
 /**
  * SDK configuration — shared by the CLI and any future packages.
  * Priority order: environment variable > ~/.a2compute/config.json > built-in default.
- * Set values with:  a2compute config --url <URL>
+ * Set values with:
+ *   a2compute config --url <API_URL>
+ *   a2compute config --ui-url <UI_URL>
  */
 
 "use strict";
@@ -11,13 +13,28 @@ const path = require("path");
 const os = require("os");
 
 const CONFIG_PATH = path.join(os.homedir(), ".a2compute", "config.json");
+const DEFAULT_API_URL = "http://localhost:3813";
+const DEFAULT_UI_URL = "http://localhost:3737";
+
+/**
+ * Trims a configured URL string and strips trailing slashes without altering
+ * its protocol, host, port, or base path.
+ *
+ * @param {string | null | undefined} value - Raw URL value from env or config.
+ * @returns {string | null} Normalized URL string, or `null` if empty.
+ */
+function normalizeUrl(value) {
+  const trimmed = String(value ?? "").trim();
+  if (!trimmed) return null;
+  return trimmed.replace(/\/+$/, "");
+}
 
 /**
  * Reads and parses the persisted configuration file at `~/.a2compute/config.json`.
  *
  * @returns {Record<string, any>} Parsed configuration object, or an empty object on any read/parse error.
  */
-function _loadFile() {
+function loadConfigFile() {
   try {
     return JSON.parse(fs.readFileSync(CONFIG_PATH, "utf8"));
   } catch {
@@ -25,14 +42,19 @@ function _loadFile() {
   }
 }
 
-const _file = _loadFile();
+const _file = loadConfigFile();
 
-/** Base URL of the vncAPI server (trailing slash stripped). */
-const API_URL = (
-  process.env.A2COMPUTE_API_URL ||
-  _file.url ||
-  "http://localhost:3813"
-).replace(/\/$/, "");
+/** Base URL of the vncAPI server (never appends a port when explicitly set). */
+const API_URL =
+  normalizeUrl(process.env.A2COMPUTE_API_URL) ||
+  normalizeUrl(_file.url) ||
+  DEFAULT_API_URL;
+
+/** Base URL of the web dashboard UI (never appends a port when explicitly set). */
+const UI_URL =
+  normalizeUrl(process.env.A2COMPUTE_UI_URL) ||
+  normalizeUrl(_file.uiUrl) ||
+  DEFAULT_UI_URL;
 
 /** Optional authenticated username. */
 const USERNAME = process.env.A2COMPUTE_USERNAME || _file.username || null;
@@ -88,7 +110,8 @@ function ensureConfigured() {
     console.error("    a2compute login --sso");
     console.error("    a2compute config --apikey <API_KEY>");
     console.error("    a2compute config --url <API_URL>\n");
-    console.error("  Default URL if omitted: http://localhost:3813\n");
+    console.error(`  Default API URL if omitted: ${DEFAULT_API_URL}`);
+    console.error(`  Default UI URL if omitted:  ${DEFAULT_UI_URL}\n`);
     process.exit(1);
   }
 }
@@ -116,7 +139,11 @@ function ensureNamed() {
 }
 
 module.exports = {
+  CONFIG_PATH,
+  DEFAULT_API_URL,
+  DEFAULT_UI_URL,
   API_URL,
+  UI_URL,
   USERNAME,
   PUBLIC_KEY,
   AGENT_NAME,
@@ -125,6 +152,8 @@ module.exports = {
   SSO_TOKEN,
   PRIVATE_KEY_PATH,
   DEFAULTS,
+  normalizeUrl,
+  loadConfigFile,
   ensureConfigured,
   ensureNamed,
 };

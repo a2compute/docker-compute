@@ -21,11 +21,32 @@ const {
   PID_FILE_API,
   PID_FILE_UI,
 } = require("./paths");
+const { loadConfigFile, normalizeUrl } = require("./config");
 
 const API_PORT = process.env.PORT || 3813;
 const UI_PORT = 3737;
-const API_URL = `http://localhost:${API_PORT}`;
-const UI_URL = `http://localhost:${UI_PORT}`;
+const LOCAL_API_URL = `http://localhost:${API_PORT}`;
+const LOCAL_UI_URL = `http://localhost:${UI_PORT}`;
+
+/**
+ * Resolves the display/public API and UI URLs from env or `~/.a2compute/config.json`,
+ * falling back to the local `localhost` port URLs when unconfigured.
+ *
+ * @returns {{ apiUrl: string, uiUrl: string }} Resolved API and UI URLs.
+ */
+function resolveDisplayUrls() {
+  const file = loadConfigFile();
+  return {
+    apiUrl:
+      normalizeUrl(process.env.A2COMPUTE_API_URL) ||
+      normalizeUrl(file.url) ||
+      LOCAL_API_URL,
+    uiUrl:
+      normalizeUrl(process.env.A2COMPUTE_UI_URL) ||
+      normalizeUrl(file.uiUrl) ||
+      LOCAL_UI_URL,
+  };
+}
 
 // --- Internal helpers ---
 
@@ -271,10 +292,10 @@ async function startServices() {
   const [apiReady, uiReady] = await Promise.all([
     existing.api.running
       ? Promise.resolve(true)
-      : waitForHttp(`${API_URL}/health`, 20000, apiPid),
+      : waitForHttp(`${LOCAL_API_URL}/health`, 20000, apiPid),
     existing.ui.running
       ? Promise.resolve(true)
-      : waitForHttp(UI_URL, 20000, uiPid),
+      : waitForHttp(LOCAL_UI_URL, 20000, uiPid),
   ]);
 
   if (!apiReady && apiPid) {
@@ -285,7 +306,7 @@ async function startServices() {
       apiPid = null;
     } else {
       console.warn(
-        `  API  process (PID ${apiPid}) is alive but did not respond at ${API_URL}/health — check ${apiLogFile} or port ${API_PORT} conflicts.`,
+        `  API  process (PID ${apiPid}) is alive but did not respond at ${LOCAL_API_URL}/health — check ${apiLogFile} or port ${API_PORT} conflicts.`,
       );
     }
   }
@@ -298,14 +319,16 @@ async function startServices() {
       uiPid = null;
     } else {
       console.warn(
-        `  UI   process (PID ${uiPid}) is alive but did not respond at ${UI_URL} — check ${uiLogFile} or port ${UI_PORT} conflicts.`,
+        `  UI   process (PID ${uiPid}) is alive but did not respond at ${LOCAL_UI_URL} — check ${uiLogFile} or port ${UI_PORT} conflicts.`,
       );
     }
   }
 
+  const { apiUrl, uiUrl } = resolveDisplayUrls();
+
   return {
-    api: { running: apiReady, pid: apiPid, url: API_URL, logFile: apiLogFile },
-    ui: { running: uiReady, pid: uiPid, url: UI_URL, logFile: uiLogFile },
+    api: { running: apiReady, pid: apiPid, url: apiUrl, logFile: apiLogFile },
+    ui: { running: uiReady, pid: uiPid, url: uiUrl, logFile: uiLogFile },
   };
 }
 
@@ -367,18 +390,19 @@ async function getStatus() {
 
   const apiPid = readPid(PID_FILE_API);
   const uiPid = readPid(PID_FILE_UI);
+  const { apiUrl, uiUrl } = resolveDisplayUrls();
 
   return {
     api: {
       running: apiPid !== null && isAlive(apiPid),
       pid: apiPid,
-      url: API_URL,
+      url: apiUrl,
       logFile: apiLogFile,
     },
     ui: {
       running: uiPid !== null && isAlive(uiPid),
       pid: uiPid,
-      url: UI_URL,
+      url: uiUrl,
       logFile: uiLogFile,
     },
   };

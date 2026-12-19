@@ -2,10 +2,12 @@
  * config command — get or set A2Compute SDK configuration.
  *
  * Usage:
- *   a2compute config                                    # show current config
- *   a2compute config --url <URL>                        # set API URL
- *   a2compute config --url <URL> --username <u>         # set URL + username
- *   a2compute config --url <URL> --pkey <publicKey>     # set URL + public key
+ *   a2compute config                                         # show current config
+ *   a2compute config --url <API_URL>                         # set API URL
+ *   a2compute config --ui-url <UI_URL>                       # set UI URL
+ *   a2compute config --url <API_URL> --ui-url <UI_URL>       # set both URLs
+ *   a2compute config --clear-url                             # reset API URL to default
+ *   a2compute config --clear-ui-url                          # reset UI URL to default
  */
 
 "use strict";
@@ -14,8 +16,12 @@ const fs = require("fs");
 const path = require("path");
 const os = require("os");
 const { getFlag } = require("../lib/flags");
-const { printError } = require("../lib/display");
 const { chalk, printSuccess, printKeyValue } = require("../lib/ui");
+const {
+  DEFAULT_API_URL,
+  DEFAULT_UI_URL,
+  normalizeUrl,
+} = require("../config");
 
 const CONFIG_DIR = path.join(os.homedir(), ".a2compute");
 const CONFIG_PATH = path.join(CONFIG_DIR, "config.json");
@@ -71,13 +77,46 @@ function buildExportLines(vars) {
 }
 
 /**
+ * Prints shell-specific environment export hints for updated configuration values.
+ *
+ * @param {Record<string, string>} vars - Map of environment variable names to values.
+ */
+function printExportHints(vars) {
+  const entries = Object.keys(vars);
+  if (entries.length === 0) return;
+
+  const lines = buildExportLines(vars);
+  console.log(chalk.dim("  To also apply in your current shell session:\n"));
+
+  if (os.platform() === "win32") {
+    console.log("  PowerShell:");
+    lines.powershell.forEach((l) => console.log("    " + l));
+    console.log("");
+    console.log("  Command Prompt (cmd.exe):");
+    lines.cmd.forEach((l) => console.log("    " + l));
+    console.log("");
+    console.log(
+      "  To persist across sessions, add the PowerShell line(s) to your $PROFILE.",
+    );
+  } else {
+    console.log("  Bash / Zsh:");
+    lines.bash.forEach((l) => console.log("    " + l));
+    console.log("");
+    console.log(
+      "  Add these to ~/.bashrc or ~/.zshrc to persist across sessions.",
+    );
+  }
+  console.log("");
+}
+
+/**
  * Views, updates, or clears A2Compute CLI configuration and stored authentication credentials (`a2compute config`).
  *
- * @param {Record<string, string | boolean | string[]>} flags - Parsed CLI flags (`--sso`, `--url`, `--apikey`, `--username`, `--pkey`, `--name`, `--session-key`, `--privkey`, `--clear-apikey`, `--clear-auth`).
+ * @param {Record<string, string | boolean | string[]>} flags - Parsed CLI flags (`--sso`, `--url`, `--ui-url`, `--apikey`, `--username`, `--pkey`, `--name`, `--session-key`, `--privkey`, `--clear-url`, `--clear-ui-url`, `--clear-apikey`, `--clear-auth`).
  * @returns {Promise<void>} Resolves once configuration has been displayed or updated.
  * @example
  * ```js
- * await cmdConfig({ url: "http://localhost:3813", name: "agent-1" });
+ * await cmdConfig({ url: "https://api.example.com", "ui-url": "https://app.example.com" });
  * ```
  */
 async function cmdConfig(flags) {
@@ -87,14 +126,18 @@ async function cmdConfig(flags) {
   }
 
   const url = getFlag(flags, "url", "u");
+  const uiUrl = getFlag(flags, "ui-url");
   const username = getFlag(flags, "username");
   const pkey = getFlag(flags, "pkey");
   const name = getFlag(flags, "name");
   const sessionKey = getFlag(flags, "session-key");
   const apiKey = getFlag(flags, "apikey") || getFlag(flags, "api-key");
   const privkey = getFlag(flags, "privkey");
+  const clearUrl = getFlag(flags, "clear-url");
+  const clearUiUrl = getFlag(flags, "clear-ui-url");
   const clearAuth = getFlag(flags, "clear-auth");
-  const clearApiKey = getFlag(flags, "clear-apikey") || getFlag(flags, "clear-api-key");
+  const clearApiKey =
+    getFlag(flags, "clear-apikey") || getFlag(flags, "clear-api-key");
 
   if (clearApiKey) {
     const cfg = readConfigFile();
@@ -115,16 +158,48 @@ async function cmdConfig(flags) {
     delete cfg.privateKeyPath;
     writeConfigFile(cfg);
     console.log("");
-    printSuccess(`Cleared saved authentication credentials from ${chalk.cyan(CONFIG_PATH)}\n`);
+    printSuccess(
+      `Cleared saved authentication credentials from ${chalk.cyan(CONFIG_PATH)}\n`,
+    );
     return;
   }
 
+  if (clearUrl || clearUiUrl) {
+    const cfg = readConfigFile();
+    if (clearUrl) delete cfg.url;
+    if (clearUiUrl) delete cfg.uiUrl;
+    writeConfigFile(cfg);
+    console.log("");
+    const cleared = [
+      clearUrl ? `API URL (default: ${DEFAULT_API_URL})` : null,
+      clearUiUrl ? `UI URL (default: ${DEFAULT_UI_URL})` : null,
+    ]
+      .filter(Boolean)
+      .join(" and ");
+    printSuccess(`Reset ${cleared} in ${chalk.cyan(CONFIG_PATH)}\n`);
+    return;
+  }
+
+  const hasUpdates = Boolean(
+    url || uiUrl || username || pkey || name || sessionKey || apiKey || privkey,
+  );
+
   // --- No flags → display current config ---
-  if (!url && !username && !pkey && !name && !sessionKey && !apiKey && !privkey) {
+  if (!hasUpdates) {
     const file = readConfigFile();
 
+    const apiUrlVal =
+      normalizeUrl(process.env.A2COMPUTE_API_URL) ||
+      normalizeUrl(file.url) ||
+      null;
+    const uiUrlVal =
+      normalizeUrl(process.env.A2COMPUTE_UI_URL) ||
+      normalizeUrl(file.uiUrl) ||
+      null;
+
     const current = {
-      url: process.env.A2COMPUTE_API_URL || file.url || null,
+      url: apiUrlVal,
+      uiUrl: uiUrlVal,
       username: process.env.A2COMPUTE_USERNAME || file.username || null,
       publicKey: process.env.A2COMPUTE_PUBLIC_KEY || file.publicKey || null,
       agentName: process.env.A2COMPUTE_NAME || file.agentName || null,
@@ -132,7 +207,8 @@ async function cmdConfig(flags) {
       sessionKey: process.env.A2COMPUTE_SESSION_KEY || file.sessionKey || null,
       ssoToken: process.env.A2COMPUTE_SSO_TOKEN || file.ssoToken || null,
       ssoSessionName: file.ssoSessionName || null,
-      privateKeyPath: process.env.A2COMPUTE_PRIVATE_KEY_PATH || file.privateKeyPath || null,
+      privateKeyPath:
+        process.env.A2COMPUTE_PRIVATE_KEY_PATH || file.privateKeyPath || null,
     };
 
     const ssoDisplay = current.ssoToken
@@ -141,14 +217,44 @@ async function cmdConfig(flags) {
 
     printKeyValue(
       [
-        ["URL", current.url ? chalk.cyan(current.url) : null],
+        [
+          "API URL",
+          current.url
+            ? chalk.cyan(current.url)
+            : chalk.dim(`${DEFAULT_API_URL} (default)`),
+        ],
+        [
+          "UI URL",
+          current.uiUrl
+            ? chalk.cyan(current.uiUrl)
+            : chalk.dim(`${DEFAULT_UI_URL} (default)`),
+        ],
         ["Username", current.username ? chalk.white(current.username) : null],
-        ["Public Key", current.publicKey ? chalk.dim(current.publicKey.slice(0, 32) + "...") : null],
-        ["Agent Name", current.agentName ? chalk.bold.white(current.agentName) : null],
-        ["API Key", current.apiKey ? chalk.green(current.apiKey.slice(0, 15) + "...") : null],
-        ["Session Key", current.sessionKey ? chalk.yellow(current.sessionKey.slice(0, 14) + "...") : null],
+        [
+          "Public Key",
+          current.publicKey
+            ? chalk.dim(current.publicKey.slice(0, 32) + "...")
+            : null,
+        ],
+        [
+          "Agent Name",
+          current.agentName ? chalk.bold.white(current.agentName) : null,
+        ],
+        [
+          "API Key",
+          current.apiKey ? chalk.green(current.apiKey.slice(0, 15) + "...") : null,
+        ],
+        [
+          "Session Key",
+          current.sessionKey
+            ? chalk.yellow(current.sessionKey.slice(0, 14) + "...")
+            : null,
+        ],
         ["SSO Token", ssoDisplay],
-        ["Private Key", current.privateKeyPath ? chalk.cyan(current.privateKeyPath) : null],
+        [
+          "Private Key",
+          current.privateKeyPath ? chalk.cyan(current.privateKeyPath) : null,
+        ],
         ["Config File", chalk.dim(CONFIG_PATH)],
       ],
       "A2Compute Configuration",
@@ -156,136 +262,59 @@ async function cmdConfig(flags) {
     return;
   }
 
-  // --- Updating identity / credential fields without changing URL ---
-  if ((name || apiKey || sessionKey || privkey || pkey || username) && !url) {
-    const cfg = readConfigFile();
-    const toExport = {};
-    if (name) {
-      cfg.agentName = String(name);
-      toExport.A2COMPUTE_NAME = cfg.agentName;
-    }
-    if (username) {
-      cfg.username = String(username);
-      toExport.A2COMPUTE_USERNAME = cfg.username;
-    }
-    if (pkey) {
-      cfg.publicKey = String(pkey);
-      toExport.A2COMPUTE_PUBLIC_KEY = cfg.publicKey;
-    }
-    if (apiKey) {
-      cfg.apiKey = String(apiKey);
-      if (!sessionKey) {
-        delete cfg.sessionKey;
-        delete cfg.privateKeyPath;
-      }
-      if (!cfg.url) cfg.url = "http://localhost:3813";
-      toExport.A2COMPUTE_API_KEY = cfg.apiKey;
+  // --- Merge requested updates into ~/.a2compute/config.json ---
+  const cfg = readConfigFile();
+  const toExport = {};
+
+  if (url) {
+    const cleanUrl = normalizeUrl(url);
+    if (cleanUrl) {
+      cfg.url = cleanUrl;
       toExport.A2COMPUTE_API_URL = cfg.url;
     }
-    if (sessionKey) {
-      cfg.sessionKey = String(sessionKey);
-      if (!apiKey) delete cfg.apiKey;
-      toExport.A2COMPUTE_SESSION_KEY = cfg.sessionKey;
-    }
-    if (privkey) {
-      cfg.privateKeyPath = String(privkey);
-      toExport.A2COMPUTE_PRIVATE_KEY_PATH = cfg.privateKeyPath;
-    }
-    writeConfigFile(cfg);
-
-    const lines = buildExportLines(toExport);
-
-    console.log("");
-    printSuccess(`Config saved → ${chalk.cyan(CONFIG_PATH)}\n`);
-    console.log(chalk.dim("  To also apply in your current shell session:\n"));
-
-    if (os.platform() === "win32") {
-      console.log("  PowerShell:");
-      lines.powershell.forEach((l) => console.log("    " + l));
-      console.log("");
-      console.log("  Command Prompt (cmd.exe):");
-      lines.cmd.forEach((l) => console.log("    " + l));
-      console.log("");
-      console.log(
-        "  To persist across sessions, add the PowerShell line to your $PROFILE.",
-      );
-    } else {
-      console.log("  Bash / Zsh:");
-      lines.bash.forEach((l) => console.log("    " + l));
-      console.log("");
-      console.log(
-        "  Add this to ~/.bashrc or ~/.zshrc to persist across sessions.",
-      );
-    }
-
-    console.log("");
-    return;
   }
-
-  // --- Setting URL (and optionally other values) ---
-  if (!url) {
-    printError(
-      "--url is required when setting config.\n  Run: a2compute config --url <URL>",
-    );
+  if (uiUrl) {
+    const cleanUiUrl = normalizeUrl(uiUrl);
+    if (cleanUiUrl) {
+      cfg.uiUrl = cleanUiUrl;
+      toExport.A2COMPUTE_UI_URL = cfg.uiUrl;
+    }
   }
-
-  const cleanUrl = String(url).replace(/\/$/, "");
-
-  // Merge with existing file config
-  const cfg = readConfigFile();
-  cfg.url = cleanUrl;
-  if (username) cfg.username = String(username);
-  if (pkey) cfg.publicKey = String(pkey);
-  if (name) cfg.agentName = String(name);
+  if (name) {
+    cfg.agentName = String(name);
+    toExport.A2COMPUTE_NAME = cfg.agentName;
+  }
+  if (username) {
+    cfg.username = String(username);
+    toExport.A2COMPUTE_USERNAME = cfg.username;
+  }
+  if (pkey) {
+    cfg.publicKey = String(pkey);
+    toExport.A2COMPUTE_PUBLIC_KEY = cfg.publicKey;
+  }
   if (apiKey) {
     cfg.apiKey = String(apiKey);
     if (!sessionKey) {
       delete cfg.sessionKey;
       delete cfg.privateKeyPath;
     }
+    toExport.A2COMPUTE_API_KEY = cfg.apiKey;
   }
   if (sessionKey) {
     cfg.sessionKey = String(sessionKey);
     if (!apiKey) delete cfg.apiKey;
+    toExport.A2COMPUTE_SESSION_KEY = cfg.sessionKey;
   }
-  if (privkey) cfg.privateKeyPath = String(privkey);
+  if (privkey) {
+    cfg.privateKeyPath = String(privkey);
+    toExport.A2COMPUTE_PRIVATE_KEY_PATH = cfg.privateKeyPath;
+  }
+
   writeConfigFile(cfg);
-
-  // Build env var map for shell export output
-  const toExport = { A2COMPUTE_API_URL: cfg.url };
-  if (username) toExport.A2COMPUTE_USERNAME = cfg.username;
-  if (pkey) toExport.A2COMPUTE_PUBLIC_KEY = cfg.publicKey;
-  if (name) toExport.A2COMPUTE_NAME = cfg.agentName;
-  if (apiKey) toExport.A2COMPUTE_API_KEY = cfg.apiKey;
-  if (sessionKey) toExport.A2COMPUTE_SESSION_KEY = cfg.sessionKey;
-  if (privkey) toExport.A2COMPUTE_PRIVATE_KEY_PATH = cfg.privateKeyPath;
-
-  const lines = buildExportLines(toExport);
 
   console.log("");
   printSuccess(`Config saved → ${chalk.cyan(CONFIG_PATH)}\n`);
-  console.log(chalk.dim("  To also apply these in your current shell session:\n"));
-
-  if (os.platform() === "win32") {
-    console.log("  PowerShell:");
-    lines.powershell.forEach((l) => console.log("    " + l));
-    console.log("");
-    console.log("  Command Prompt (cmd.exe):");
-    lines.cmd.forEach((l) => console.log("    " + l));
-    console.log("");
-    console.log(
-      "  To persist across sessions, add the PowerShell lines to your $PROFILE.",
-    );
-  } else {
-    console.log("  Bash / Zsh:");
-    lines.bash.forEach((l) => console.log("    " + l));
-    console.log("");
-    console.log(
-      "  Add these to ~/.bashrc or ~/.zshrc to persist across sessions.",
-    );
-  }
-
-  console.log("");
+  printExportHints(toExport);
 }
 
 module.exports = { cmdConfig, readConfigFile, writeConfigFile };

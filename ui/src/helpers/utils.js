@@ -3,7 +3,74 @@
  * No Vue reactivity - safe to import from any context.
  */
 
-// --- Host resolution ---
+// --- Runtime config & host resolution ---
+
+let _runtimeConfig = {
+  apiUrl: null,
+  uiUrl: null,
+};
+
+/**
+ * Normalizes a configured URL string by trimming whitespace and removing trailing slashes
+ * without appending any port or altering its path.
+ *
+ * @param {string|null|undefined} value - Raw URL value.
+ * @returns {string|null} Normalized URL string, or `null` if empty.
+ */
+function normalizeConfiguredUrl(value) {
+  const trimmed = String(value ?? "").trim();
+  return trimmed ? trimmed.replace(/\/+$/, "") : null;
+}
+
+/**
+ * Updates the in-memory runtime configuration used by `resolveApiBase()` and `resolveUiBase()`.
+ * Typically populated at startup from `/a2compute-config.json` (backed by `~/.a2compute/config.json`).
+ *
+ * @param {{ apiUrl?: string|null, uiUrl?: string|null } | null | undefined} cfg - Runtime URL overrides.
+ * @returns {{ apiUrl: string|null, uiUrl: string|null }} Updated runtime config snapshot.
+ */
+export function setRuntimeConfig(cfg) {
+  _runtimeConfig = {
+    apiUrl: normalizeConfiguredUrl(cfg?.apiUrl),
+    uiUrl: normalizeConfiguredUrl(cfg?.uiUrl),
+  };
+  return { ..._runtimeConfig };
+}
+
+/**
+ * Returns the current in-memory runtime configuration snapshot.
+ *
+ * @returns {{ apiUrl: string|null, uiUrl: string|null }} Runtime config snapshot.
+ */
+export function getRuntimeConfig() {
+  return { ..._runtimeConfig };
+}
+
+/**
+ * Loads `/a2compute-config.json` from the UI server (live-backed by `A2COMPUTE_API_URL`,
+ * `A2COMPUTE_UI_URL`, and `~/.a2compute/config.json`) before mounting the app.
+ * Silently falls back to build-time env / localhost defaults if unavailable.
+ *
+ * @returns {Promise<{ apiUrl: string|null, uiUrl: string|null }>} Loaded runtime config snapshot.
+ */
+export async function loadRuntimeConfig() {
+  if (typeof window === "undefined" || typeof fetch !== "function") {
+    return getRuntimeConfig();
+  }
+  try {
+    const res = await fetch("/a2compute-config.json", { cache: "no-store" });
+    if (res.ok) {
+      const ct = res.headers.get("content-type") || "";
+      if (ct.includes("application/json")) {
+        const data = await res.json();
+        return setRuntimeConfig(data);
+      }
+    }
+  } catch {
+    // Ignore network/parse errors and fall back to env or localhost defaults
+  }
+  return getRuntimeConfig();
+}
 
 /**
  * Returns a usable hostname for API and WebSocket calls.
@@ -25,7 +92,9 @@ export function resolveHost(hostname) {
 
 /**
  * Returns the full API base URL without a trailing slash.
- * Priority: `A2COMPUTE_API_URL` environment variable, then `http://<hostname>:3813`.
+ * Priority: runtime `/a2compute-config.json` (`a2compute config --url` / `A2COMPUTE_API_URL`),
+ * then build-time `A2COMPUTE_API_URL` env var, then default `http://<hostname>:3813`.
+ * Never appends a port when an explicit URL is configured.
  *
  * @param {string|null|undefined} hostname - Explicit hostname, or null/undefined to auto-detect.
  * @returns {string} Full HTTP(S) base URL without a trailing slash.
@@ -35,9 +104,28 @@ export function resolveHost(hostname) {
  * ```
  */
 export function resolveApiBase(hostname) {
-  const envUrl = import.meta.env?.A2COMPUTE_API_URL;
-  if (envUrl) return envUrl.replace(/\/$/, "");
+  if (_runtimeConfig.apiUrl) return _runtimeConfig.apiUrl;
+  const envUrl = normalizeConfiguredUrl(import.meta.env?.A2COMPUTE_API_URL);
+  if (envUrl) return envUrl;
   return `http://${resolveHost(hostname)}:3813`;
+}
+
+/**
+ * Returns the configured web dashboard UI base URL without a trailing slash.
+ * Priority: runtime `/a2compute-config.json` (`a2compute config --ui-url` / `A2COMPUTE_UI_URL`),
+ * then build-time `A2COMPUTE_UI_URL` env var, then current browser origin, then `http://localhost:3737`.
+ * Never appends `:3737` when an explicit URL is configured.
+ *
+ * @returns {string} Full HTTP(S) UI base URL without a trailing slash.
+ */
+export function resolveUiBase() {
+  if (_runtimeConfig.uiUrl) return _runtimeConfig.uiUrl;
+  const envUrl = normalizeConfiguredUrl(import.meta.env?.A2COMPUTE_UI_URL);
+  if (envUrl) return envUrl;
+  if (typeof window !== "undefined" && window.location?.origin) {
+    return window.location.origin.replace(/\/+$/, "");
+  }
+  return "http://localhost:3737";
 }
 
 /**

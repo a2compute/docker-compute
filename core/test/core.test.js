@@ -13,7 +13,14 @@ const os = require("node:os");
 const path = require("node:path");
 
 const core = require("../index");
-const { DEFAULTS, API_URL } = require("../config");
+const {
+  DEFAULTS,
+  API_URL,
+  UI_URL,
+  DEFAULT_API_URL,
+  DEFAULT_UI_URL,
+  normalizeUrl,
+} = require("../config");
 const { WORKSPACE_ROOT, LOGS_DIR, PID_FILE_API, PID_FILE_UI } = require("../paths");
 const { buildAuthHeaders } = require("../api-client");
 
@@ -44,10 +51,17 @@ describe("core/config", () => {
     assert.equal(DEFAULTS.filesPath, "/root");
   });
 
-  it("normalizes API_URL without a trailing slash", () => {
+  it("normalizes API_URL and UI_URL without appending ports or trailing slashes", () => {
     assert.equal(typeof API_URL, "string");
     assert.ok(API_URL.startsWith("http://") || API_URL.startsWith("https://"));
     assert.ok(!API_URL.endsWith("/"));
+    assert.equal(typeof UI_URL, "string");
+    assert.ok(UI_URL.startsWith("http://") || UI_URL.startsWith("https://"));
+    assert.ok(!UI_URL.endsWith("/"));
+    assert.equal(DEFAULT_API_URL, "http://localhost:3813");
+    assert.equal(DEFAULT_UI_URL, "http://localhost:3737");
+    assert.equal(normalizeUrl("https://example.com///"), "https://example.com");
+    assert.equal(normalizeUrl("  "), null);
   });
 });
 

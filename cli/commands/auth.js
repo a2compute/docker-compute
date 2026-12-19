@@ -27,6 +27,7 @@ const {
   printKeyValue,
 } = require("../lib/ui");
 const { readConfigFile, writeConfigFile } = require("./config");
+const { DEFAULT_API_URL, normalizeUrl } = require("../config");
 
 /**
  * Maps the current operating system platform identifier to a human-readable device type label.
@@ -150,17 +151,36 @@ async function cmdLoginSso(flags) {
   const noBrowser = Boolean(getFlag(flags, "no-browser"));
 
   let cfg = readConfigFile();
+  let cfgChanged = false;
   if (urlFlag) {
-    cfg.url = String(urlFlag).replace(/\/$/, "");
+    const clean = normalizeUrl(urlFlag);
+    if (clean) {
+      cfg.url = clean;
+      cfgChanged = true;
+    }
+  }
+  if (uiUrlFlag) {
+    const cleanUi = normalizeUrl(uiUrlFlag);
+    if (cleanUi) {
+      cfg.uiUrl = cleanUi;
+      cfgChanged = true;
+    }
+  }
+  if (cfgChanged) {
     writeConfigFile(cfg);
   }
 
-  const baseUrl = (
-    (urlFlag ? String(urlFlag) : null) ||
-    process.env.A2COMPUTE_API_URL ||
-    cfg.url ||
-    "http://localhost:3813"
-  ).replace(/\/$/, "");
+  const baseUrl =
+    normalizeUrl(urlFlag) ||
+    normalizeUrl(process.env.A2COMPUTE_API_URL) ||
+    normalizeUrl(cfg.url) ||
+    DEFAULT_API_URL;
+
+  const resolvedUiUrl =
+    normalizeUrl(uiUrlFlag) ||
+    normalizeUrl(process.env.A2COMPUTE_UI_URL) ||
+    normalizeUrl(cfg.uiUrl) ||
+    null;
 
   const deviceType = deviceFlag ? String(deviceFlag) : detectDeviceType();
   const defaultName = `${os.hostname() || deviceType} CLI`;
@@ -170,7 +190,7 @@ async function cmdLoginSso(flags) {
     apiCallRaw("POST", `${baseUrl}/api/auth/sso/start`, {
       name: sessionName,
       deviceType,
-      ...(uiUrlFlag ? { uiUrl: String(uiUrlFlag) } : {}),
+      ...(resolvedUiUrl ? { uiUrl: resolvedUiUrl } : {}),
     }),
   );
 

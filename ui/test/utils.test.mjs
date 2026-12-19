@@ -11,6 +11,8 @@ import {
   resolveHost,
   resolveApiBase,
   resolveWsBase,
+  resolveUiBase,
+  setRuntimeConfig,
   resolveAvatarUrl,
   getRandomWorkspaceName,
   hashString,
@@ -26,10 +28,26 @@ import {
 
 describe("ui/helpers/utils host & URL helpers", () => {
   it("resolves host, API base, and WS base consistently", () => {
+    setRuntimeConfig(null);
     assert.equal(resolveHost("10.0.0.5"), "10.0.0.5");
     assert.equal(resolveHost(null), "localhost");
     assert.equal(resolveApiBase("10.0.0.5"), "http://10.0.0.5:3813");
     assert.equal(resolveWsBase("10.0.0.5"), "ws://10.0.0.5:3813");
+    assert.equal(resolveUiBase(), "http://localhost:3737");
+  });
+
+  it("uses runtime apiUrl and uiUrl verbatim without appending ports", () => {
+    try {
+      setRuntimeConfig({
+        apiUrl: "https://api.example.com/",
+        uiUrl: "https://app.example.com///",
+      });
+      assert.equal(resolveApiBase("localhost"), "https://api.example.com");
+      assert.equal(resolveWsBase("localhost"), "wss://api.example.com");
+      assert.equal(resolveUiBase(), "https://app.example.com");
+    } finally {
+      setRuntimeConfig(null);
+    }
   });
 
   it("resolves avatar URLs for filenames, relative paths, and data URIs", () => {

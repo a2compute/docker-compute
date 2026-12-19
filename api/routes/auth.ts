@@ -26,6 +26,9 @@
  */
 
 import crypto from "crypto";
+import fs from "fs";
+import os from "os";
+import path from "path";
 import { Router, Request, Response, NextFunction } from "express";
 import { SessionCredential, SsoAuthRequest, UserAccount } from "../db/models";
 import { authenticate, requireAccountHolder } from "../middleware/auth";
@@ -518,31 +521,60 @@ function normalizeDeviceType(raw?: unknown, userAgent?: string): string {
 }
 
 /**
- * Resolves the web UI origin URL used to build browser SSO verification links,
- * checking `requestedUiUrl`, `A2COMPUTE_UI_URL`, the `Origin` header, and finally
- * falling back to `http://<hostname>:3737`.
+ * Validates and normalizes an HTTP(S) base URL without appending any port or modifying its path.
  *
- * @param req - Incoming Express request object used for fallback `Origin` header and hostname.
+ * @param value - Candidate URL string from request payload, env var, or config file.
+ * @returns Normalized HTTP(S) URL with trailing slashes removed, or `null` if invalid/empty.
+ */
+function normalizeHttpUrl(value: unknown): string | null {
+  const trimmed = String(value ?? "").trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+      return trimmed.replace(/\/+$/, "");
+    }
+  } catch {
+    // Ignore malformed URLs
+  }
+  return null;
+}
+
+/**
+ * Reads `uiUrl` from `~/.a2compute/config.json` on the host running the API, if configured.
+ *
+ * @returns Normalized configured UI URL, or `null` when unset or unreadable.
+ */
+function readServerConfiguredUiUrl(): string | null {
+  try {
+    const cfgPath = path.join(os.homedir(), ".a2compute", "config.json");
+    const parsed = JSON.parse(fs.readFileSync(cfgPath, "utf8")) as {
+      uiUrl?: unknown;
+    };
+    return normalizeHttpUrl(parsed.uiUrl);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Resolves the web UI base URL used to build browser SSO verification links,
+ * checking `requestedUiUrl`, `A2COMPUTE_UI_URL`, server `~/.a2compute/config.json` (`uiUrl`),
+ * the `Origin` header, and finally falling back to `http://localhost:3737`.
+ * Never appends `:3737` to an explicitly configured URL.
+ *
+ * @param req - Incoming Express request object used for fallback `Origin` header.
  * @param requestedUiUrl - Optional UI URL supplied by the CLI client initiating SSO.
- * @returns Base UI origin string without a trailing slash.
+ * @returns Base UI URL string without a trailing slash.
  */
 function resolveSsoUiOrigin(req: Request, requestedUiUrl?: unknown): string {
-  const candidate = String(requestedUiUrl ?? "").trim();
-  if (candidate) {
-    try {
-      const parsed = new URL(candidate);
-      if (parsed.protocol === "http:" || parsed.protocol === "https:") {
-        return parsed.origin;
-      }
-    } catch {
-      // Ignore malformed uiUrl and fall back to configured origin
-    }
-  }
-  const configured = (process.env.A2COMPUTE_UI_URL ?? "").trim();
-  if (configured) return configured.replace(/\/+$/, "");
-  const headerOrigin = String(req.headers.origin ?? "").trim();
-  if (headerOrigin) return headerOrigin.replace(/\/+$/, "");
-  return `http://${req.hostname || "localhost"}:3737`;
+  return (
+    normalizeHttpUrl(requestedUiUrl) ??
+    normalizeHttpUrl(process.env.A2COMPUTE_UI_URL) ??
+    readServerConfiguredUiUrl() ??
+    normalizeHttpUrl(req.headers.origin) ??
+    "http://localhost:3737"
+  );
 }
 
 /**

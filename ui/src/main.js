@@ -2,6 +2,7 @@ import { createApp } from "vue";
 import { createPinia } from "pinia";
 import App from "./App.vue";
 import router from "./router/index.js";
+import { loadRuntimeConfig } from "./helpers/utils.js";
 import "./style.css";
 
 const pinia = createPinia();
@@ -36,4 +37,6 @@ pinia.use((context) => {
   });
 });
 
-createApp(App).use(pinia).use(router).mount("#app");
+loadRuntimeConfig().finally(() => {
+  createApp(App).use(pinia).use(router).mount("#app");
+});

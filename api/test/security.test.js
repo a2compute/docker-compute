@@ -654,4 +654,52 @@ describe("api security, auth, broadcast scoping, and route guards", () => {
     assert.equal(del2.json.principalDeleted, true);
     assert.equal(await Principal.findByPk(pid), null);
   });
+
+  it("builds SSO verifyUrl verbatim from uiUrl and never appends :3737 to custom API hosts", async () => {
+    const authRoutes = require("../dist/routes/auth").default;
+    const ssoApp = express();
+    ssoApp.use(express.json());
+    ssoApp.use("/api", authRoutes);
+    const ssoServer = http.createServer(ssoApp);
+    await new Promise((r) => ssoServer.listen(0, "127.0.0.1", r));
+    const ssoPort = ssoServer.address().port;
+
+    const prevUiEnv = process.env.A2COMPUTE_UI_URL;
+    delete process.env.A2COMPUTE_UI_URL;
+
+    try {
+      // Explicit uiUrl is preserved verbatim without appending :3737
+      const withUi = await httpRequest(
+        ssoPort,
+        "POST",
+        "/api/auth/sso/start",
+        { Host: "api.example.com" },
+        { name: "Test CLI", uiUrl: "https://app.example.com/" },
+      );
+      assert.equal(withUi.status, 201);
+      assert.ok(
+        withUi.json.verifyUrl.startsWith(
+          "https://app.example.com/sso/approve?code=",
+        ),
+        `unexpected verifyUrl: ${withUi.json.verifyUrl}`,
+      );
+      assert.ok(!withUi.json.verifyUrl.includes(":3737"));
+
+      // Custom API Host without uiUrl must NOT produce http://api.example.com:3737
+      const withoutUi = await httpRequest(
+        ssoPort,
+        "POST",
+        "/api/auth/sso/start",
+        { Host: "api.example.com" },
+        { name: "Test CLI" },
+      );
+      assert.equal(withoutUi.status, 201);
+      assert.ok(!withoutUi.json.verifyUrl.includes("api.example.com:3737"));
+      assert.ok(!withoutUi.json.verifyUrl.includes("api.example.com"));
+    } finally {
+      if (prevUiEnv === undefined) delete process.env.A2COMPUTE_UI_URL;
+      else process.env.A2COMPUTE_UI_URL = prevUiEnv;
+      await new Promise((r) => ssoServer.close(r));
+    }
+  });
 });
